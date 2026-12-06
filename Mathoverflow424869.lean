@@ -124,7 +124,7 @@ private theorem hopfTransportCore {k : Type u} {A : Type v} {B : Type w}
     rfl, fun _ => rfl, fun z h => by
       let e2 := Algebra.TensorProduct.congr e e
       have hc (q) : TensorProduct.comm k A A (e2.symm q) = e2.symm (TensorProduct.comm k B B q) :=
-        TensorProduct.induction_on q (by simp) (fun _ _ => rfl) fun _ _ a b => by simp [a, b]
+        TensorProduct.inductionOn q (fun _ _ => rfl) fun _ _ a b => by simp [a, b]
       change TensorProduct.comm k A A (e2.symm (comul (e (e.symm z)))) =
         e2.symm (comul (e (e.symm z))) at h
       rw [e.apply_symm_apply, hc] at h; exact e2.symm.injective h⟩
@@ -719,7 +719,7 @@ private noncomputable def hModCharLeft {k : Type u} {A : Type v} [CommRing k] [R
       change mkC 1 ⊗ₜ (hopfLTwist g a • m) = tensorActHom k A _ M a (mkC 1 ⊗ₜ m)
       simp only [hopfLTwist_apply, tensorActHom_tmul, Finset.sum_smul, tmul_sum, smul_assoc,
         ← smul_tmul]; rfl
-    right_inv := fun ⟨z⟩ => congrArg ActMod.mk <| TensorProduct.induction_on z (by simp)
+    right_inv := fun ⟨z⟩ => congrArg ActMod.mk <| TensorProduct.inductionOn z
       (fun c m => by change mkC 1 ⊗ₜ (c.1 • m) = c ⊗ₜ m; rw [← smul_tmul]
                      exact congrArg (· ⊗ₜ m) (congrArg mkC (mul_one c.1)))
       fun _ _ h₁ h₂ => by dsimp only at h₁ h₂ ⊢; simp [tmul_add, h₁, h₂] }
@@ -735,7 +735,7 @@ private noncomputable def hModCharRight {k : Type u} {A : Type v} [CommRing k] [
       change (hopfRTwist g a • m) ⊗ₜ mkC 1 = tensorActHom k A M _ a (m ⊗ₜ mkC 1)
       simp only [hopfRTwist_apply, tensorActHom_tmul, Finset.sum_smul, sum_tmul, smul_assoc,
         smul_tmul]; rfl
-    right_inv := fun ⟨z⟩ => congrArg ActMod.mk <| TensorProduct.induction_on z (by simp)
+    right_inv := fun ⟨z⟩ => congrArg ActMod.mk <| TensorProduct.inductionOn z
       (fun m c => by change (c.1 • m) ⊗ₜ mkC 1 = m ⊗ₜ c; rw [smul_tmul]
                      exact congrArg (m ⊗ₜ ·) (congrArg mkC (mul_one c.1)))
       fun _ _ h₁ h₂ => by dsimp only at h₁ h₂ ⊢; simp [add_tmul, h₁, h₂] }
@@ -826,7 +826,7 @@ private noncomputable def hopfDualHomLeft {k : Type u} {A : Type v} (P : Type w)
           map_add' := fun x y => congrArg ActMod.mk (map_add (mkEv F) x.1 y.1)
           map_smul' := fun a ⟨z⟩ => congrArg ActMod.mk <| by
             change mkEv F (tensorActHom k A P N a z) = Coalgebra.counit a * mkEv F z
-            refine TensorProduct.induction_on z (by simp) (fun p n => ?_) fun _ _ h₁ h₂ => by
+            refine TensorProduct.inductionOn z (fun p n => ?_) fun _ _ h₁ h₂ => by
               simp only [map_add, mul_add, h₁, h₂]
             have hda (x : A) (φ : HModDual k A N) (y) : (x • φ).1 y = φ.1 (antipode k x • y) := rfl
             rw [tensorActHom_tmul, map_sum]
@@ -850,8 +850,8 @@ private noncomputable def hopfDualHomRight {k : Type u} {A : Type v} (M : Type w
   have hev (a : A) (z) (m : M) : ev (a • z) m = ∑ i ∈ (coRep k a).index,
       (coRep k a).left i • ev z (antipode k ((coRep k a).right i) • m) := by
     rcases z with ⟨w⟩
-    refine TensorProduct.induction_on w
-      (by change ev (a • 0) m = ∑ i ∈ _, _ • ev 0 _; simp) (fun n φ => ?_)
+    refine TensorProduct.inductionOn w
+      (fun n φ => ?_)
       fun w₁ w₂ h₁ h₂ => by
         change ev (a • (⟨w₁⟩ + ⟨w₂⟩)) m = ∑ i ∈ _, _ • ev (⟨w₁⟩ + ⟨w₂⟩) _
         simp only [smul_add, map_add, LinearMap.add_apply, h₁, h₂, sum_add_distrib]
@@ -3999,7 +3999,7 @@ private noncomputable def blobAlgEquiv (k : Type u) (V : Type v) [Field k] [Char
   obtain ⟨eI, heI⟩ := sl2BlobIso k n n le_rfl
   let w (j : Fin (n + 1)) := n - n + 2 * j.val
   refine (sl2CommTransport bV ((TensorProduct.congr (piTensorBasisEquiv eV n) eR).trans
-    (tensorFunEquiv k _ _)) _ bAct fun g m hgm z => TensorProduct.induction_on z (by simp)
+    (tensorFunEquiv k _ _)) _ bAct fun g m hgm z => TensorProduct.inductionOn z
       (fun x y => funext fun ⟨r₀, l₀⟩ => ?_) fun _ _ h1 h2 => by simp only [map_add, h1, h2]).trans
     ((commSubalgCongr (α₁ := sl2IsoAct k (blobDims n) w) (α₂ := bAct) eI
       (fun m => ⟨m, fun f => funext (heI m.1 m.2 f)⟩)
@@ -4589,7 +4589,7 @@ private noncomputable def mixedAlgEquivBicross (k : Type u) (V : Type v) [Field 
         (↑mu⁻¹ : Matrix _ _ k).mulVecLin ∘ₗ eV.toLinearMap) (z) :
       eM (TensorProduct.map (PiTensorProduct.map fun _ => g.toLinearMap)
         (Module.Dual.transpose (R := k) g.symm.toLinearMap) z) = matMixedAct mu (eM z) :=
-    TensorProduct.induction_on z (by simp) (fun x φ => funext fun ⟨I, a⟩ => by
+    TensorProduct.inductionOn z (fun x φ => funext fun ⟨I, a⟩ => by
       have hv : g.symm (bV a) = ∑ b, (↑mu⁻¹ : Matrix _ _ k) b a • bV b := eV.injective <|
         funext fun c => by
           simpa [eV, Matrix.mulVec, dotProduct, Finsupp.single_apply] using
@@ -5020,8 +5020,9 @@ private theorem okada5_not_groupAlg (k : Type u) [Field k] [CharZero k] (G : Typ
       have hneg := mat2Inv (ρH u).val
         (by have h1 : u ^ 2 = 1 := hu2 ▸ pow_orderOf_eq_one u
             rw [← Units.val_mul, ← map_mul, ← sq, h1, map_one, Units.val_one])
-        (congrArg Units.val (Abelianization.commutator_subset_ker
-          ((Units.map Matrix.detMonoidHom).comp ρ2) u.2))
+        (by simpa using congrArg Units.val (Abelianization.commutator_subset_ker
+          ((Units.map (Matrix.detMonoidHom : Matrix (Fin 2) (Fin 2) K →* K)).comp ρ2)
+          u.2))
         fun h1 => by
           have : u = 1 := (MonoidHom.ker_eq_bot_iff ρH).mp hker
             (Units.ext (h1.trans (by rw [map_one, Units.val_one])))
@@ -5135,8 +5136,12 @@ private lemma noSurjProdMat2 (K : Type u) [Field K] [CharZero K] (m : ℕ) (hm :
       rw [← Units.val_mul, ← map_mul, (by dsimp [g]; rw [mul_assoc, ← mul_assoc (swap c d),
         ← hcm.eq, mul_assoc, swap_mul_self, mul_one, swap_mul_self] : g * g = 1)]; simp
     exact (eq_or_ne (f g).val 1).elim (fun e => ⟨1, one_pow 2, by simp [e]⟩) fun e =>
-      ⟨-1, by norm_num, by simp [mat2Inv _ hsq (congrArg Units.val
-        (Abelianization.commutator_subset_ker ((Units.map Matrix.detMonoidHom).comp f) hgc)) e]⟩
+      ⟨-1, by norm_num, by
+        have hd : (f g).val.det = 1 := by simpa using congrArg Units.val
+          (Abelianization.commutator_subset_ker
+            ((Units.map (Matrix.detMonoidHom : Matrix (Fin 2) (Fin 2) K →* K)).comp f)
+            hgc)
+        simp [mat2Inv _ hsq hd e]⟩
   have h3 (a b c) (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) : f (swap a b * swap b c) = 1 := by
     obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp (by
       have hd := card_sdiff_add_card_inter (univ : Finset (Fin (m + 1))) {a, b, c}
@@ -5204,8 +5209,8 @@ private noncomputable def symBicrossBC (k : Type u) (K : Type w) [CommRing k] [C
     (LinearMap.ext fun f => bc_ext (funext fun p =>
       ((congrArg (·.val p) (map_sum fwd (fun q => f.val q ⊗ₜ[k] bcE q.1 q.2) univ)).trans
         (hvs univ _ p)).trans (by simp [hfw, bcE, Pi.single_apply, apply_ite (algebraMap k K)])))
-    (LinearMap.ext fun z => TensorProduct.induction_on z
-      (by simp only [map_zero]) (fun c f => by
+    (LinearMap.ext fun z => TensorProduct.inductionOn z
+      (fun c f => by
         change ∑ q, (fwd (c ⊗ₜ[k] f)).val q ⊗ₜ[k] bcE (M := symMatchedPair m) q.1 q.2 = c ⊗ₜ[k] f
         simp_rw [hfw]; conv_rhs => rw [bc_eq_sum f]
         simp_rw [tmul_sum, ← sum_product', univ_product_univ, tmul_smul, smul_tmul',
@@ -5552,8 +5557,8 @@ private noncomputable def whaOfHopf {k : Type u} {A : Type v} [Field k] [Ring A]
       comul_one_left := by simp [h1, Algebra.TensorProduct.tmul_mul_tmul]
       comul_one_right := by simp [h1, Algebra.TensorProduct.tmul_mul_tmul]
       counit_mul_left := hcm
-      counit_mul_right := fun x y z => (hcm x y z).trans <| TensorProduct.induction_on
-        (comul (R := k) y) (by simp) (fun _ _ => by simp [counit_mul]; ring)
+      counit_mul_right := fun x y z => (hcm x y z).trans <| TensorProduct.inductionOn
+        (comul (R := k) y) (fun _ _ => by simp [counit_mul]; ring)
         fun _ _ a b => by simp [a, b]
       mul_antipode_right := fun _ => by simp [h1, algebraMap_eq_smul_one]
       mul_antipode_left := fun _ => by simp [h1, algebraMap_eq_smul_one]
@@ -5681,15 +5686,15 @@ private def whaTransport {k : Type u} {A : Type v} {B : Type w} [CommRing k]
   let S := e.toLinearMap ∘ₗ W.antipode ∘ₗ e.symm.toLinearMap
   have he2 (u v) : e2 (u ⊗ₜ[k] v) = e u ⊗ₜ[k] e v := rfl
   have he3 (u v) : e3 (u ⊗ₜ[k] v) = e u ⊗ₜ[k] e2 v := rfl
-  have hlT (t) : cm.lTensor B (e2 t) = e3 (W.comul.lTensor A t) := TensorProduct.induction_on t
-    (by simp) (fun a b => by
+  have hlT (t) : cm.lTensor B (e2 t) = e3 (W.comul.lTensor A t) := TensorProduct.inductionOn t
+    (fun a b => by
       change e a ⊗ₜ[k] e2 (W.comul (e.symm (e b))) = e a ⊗ₜ[k] e2 (W.comul b); rw
         [e.symm_apply_apply])
     fun _ _ a b => by simp [map_add, a, b]
   have hc1 : TensorProduct.assoc k B B B (e2 (W.comul 1) ⊗ₜ[k] 1) =
       e3 (TensorProduct.assoc k A A A (W.comul 1 ⊗ₜ[k] 1)) ∧
       ((1 : B) ⊗ₜ[k] e2 (W.comul 1)) = e3 (1 ⊗ₜ[k] W.comul 1) :=
-    ⟨TensorProduct.induction_on (W.comul 1) (by simp) (fun u v => by
+    ⟨TensorProduct.inductionOn (W.comul 1) (fun u v => by
         change e u ⊗ₜ[k] (e v ⊗ₜ[k] 1) = e u ⊗ₜ[k] (e v ⊗ₜ[k] e 1); rw [map_one])
       fun _ _ a b => by simp [map_add, add_tmul, a, b], by simp [e3]⟩
   let W' : WHA k B :=
@@ -6297,8 +6302,13 @@ private theorem verlinde_unweighted_row_iff (r : ℕ) (hr : 1 ≤ r) :
     rw [(hop a b).2 c] at h; split_ifs at h with hc; exact hc
   have hcm (a b) : op a b = op b a := hoe ((hFc b a _).trans (((hop a b).2 _).trans (if_pos rfl)))
   have hz0 (a) : op F.one a = a := (hoe ((F.one_mul a a).trans (if_pos rfl))).symm
-  have hsl (a) : op a a = F.one := (hoe (hdl a)).symm; let _ : CommGroup (Fin r) :=
+  have hsl (a) : op a a = F.one := (hoe (hdl a)).symm
+  letI : One (Fin r) := ⟨F.one⟩; letI : Mul (Fin r) := ⟨op⟩; letI : Inv (Fin r) := ⟨id⟩
+  let _ : CommGroup (Fin r) :=
     { mul := op, one := F.one, inv := id, div := op, div_eq_mul_inv := fun _ _ => rfl,
+      npow := npowRec, npow_zero := fun _ => rfl, npow_succ := fun _ _ => rfl,
+      zpow := zpowRec, zpow_zero' := fun _ => rfl, zpow_succ' := fun _ _ => rfl,
+      zpow_neg' := fun _ => rfl,
       one_mul := hz0, mul_comm := hcm
       mul_one := fun a => (hcm a _).trans (hz0 a), inv_mul_cancel := hsl
       mul_assoc := fun a b c => by
@@ -6896,7 +6906,7 @@ theorem simpleUnit_weakHopf_rigidity (k : Type u) (A : Type v) [Field k] [Ring A
     have hmap : TensorProduct.map W.antipode (TensorProduct.map LinearMap.id W.antipode)
         (W.comul.lTensor A (W.comul x)) =
         TensorProduct.map W.antipode (W.antipode.lTensor A ∘ₗ W.comul) (W.comul x) :=
-      TensorProduct.induction_on (W.comul x) (by simp) (fun _ _ => rfl)
+      TensorProduct.inductionOn (W.comul x) (fun _ _ => rfl)
         (fun _ _ h1 h2 => by rw [map_add, map_add, map_add, h1, h2])
     rw [hmap]; exact W.antipode_triple x
   let W' : WHA k A := ⟨W.comul, W.counit, W.antipode, W.coassoc, W.left_counit, W.right_counit,
@@ -6938,7 +6948,7 @@ theorem intertwiner_weakHopf_classification (k : Type u) (V : Type v) [Field k] 
         have hm : TensorProduct.map W.antipode (W.antipode.lTensor A ∘ₗ W.comul) (W.comul x) =
             TensorProduct.map W.antipode (TensorProduct.map LinearMap.id W.antipode)
               (W.comul.lTensor A (W.comul x)) :=
-          TensorProduct.induction_on (W.comul x) (by simp) (fun _ _ => rfl)
+          TensorProduct.inductionOn (W.comul x) (fun _ _ => rfl)
             (fun _ _ a b => by rw [map_add, map_add, map_add, a, b])
         rw [hm]; exact W.antipode_triple x⟩
   have ofSU : ∀ {A : Type (max u v)} [Ring A] [Algebra k A] (W : WHA k A),
