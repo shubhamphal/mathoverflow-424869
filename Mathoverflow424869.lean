@@ -5020,7 +5020,7 @@ private theorem okada5_not_groupAlg (k : Type u) [Field k] [CharZero k] (G : Typ
       have hneg := mat2Inv (ρH u).val
         (by have h1 : u ^ 2 = 1 := hu2 ▸ pow_orderOf_eq_one u
             rw [← Units.val_mul, ← map_mul, ← sq, h1, map_one, Units.val_one])
-        (by simpa using congrArg Units.val (Abelianization.commutator_subset_ker
+        (by simpa [ρH] using congrArg Units.val (Abelianization.commutator_subset_ker
           ((Units.map (Matrix.detMonoidHom : Matrix (Fin 2) (Fin 2) K →* K)).comp ρ2)
           u.2))
         fun h1 => by
@@ -5136,12 +5136,11 @@ private lemma noSurjProdMat2 (K : Type u) [Field K] [CharZero K] (m : ℕ) (hm :
       rw [← Units.val_mul, ← map_mul, (by dsimp [g]; rw [mul_assoc, ← mul_assoc (swap c d),
         ← hcm.eq, mul_assoc, swap_mul_self, mul_one, swap_mul_self] : g * g = 1)]; simp
     exact (eq_or_ne (f g).val 1).elim (fun e => ⟨1, one_pow 2, by simp [e]⟩) fun e =>
-      ⟨-1, by norm_num, by
-        have hd : (f g).val.det = 1 := by simpa using congrArg Units.val
-          (Abelianization.commutator_subset_ker
-            ((Units.map (Matrix.detMonoidHom : Matrix (Fin 2) (Fin 2) K →* K)).comp f)
-            hgc)
-        simp [mat2Inv _ hsq hd e]⟩
+      let dm : Matrix (Fin 2) (Fin 2) K →* K := Matrix.detMonoidHom
+      have hd : (f g).val.det = 1 := by
+        simpa [dm] using congrArg Units.val
+          (Abelianization.commutator_subset_ker ((Units.map dm).comp f) hgc)
+      ⟨-1, by norm_num, by simp [mat2Inv _ hsq hd e]⟩
   have h3 (a b c) (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) : f (swap a b * swap b c) = 1 := by
     obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp (by
       have hd := card_sdiff_add_card_inter (univ : Finset (Fin (m + 1))) {a, b, c}
@@ -6303,12 +6302,13 @@ private theorem verlinde_unweighted_row_iff (r : ℕ) (hr : 1 ≤ r) :
   have hcm (a b) : op a b = op b a := hoe ((hFc b a _).trans (((hop a b).2 _).trans (if_pos rfl)))
   have hz0 (a) : op F.one a = a := (hoe ((F.one_mul a a).trans (if_pos rfl))).symm
   have hsl (a) : op a a = F.one := (hoe (hdl a)).symm
-  letI : One (Fin r) := ⟨F.one⟩; letI : Mul (Fin r) := ⟨op⟩; letI : Inv (Fin r) := ⟨id⟩
+  let np : ℕ → Fin r → Fin r := @npowRec _ ⟨F.one⟩ ⟨op⟩
+  let zp : ℤ → Fin r → Fin r := @zpowRec _ ⟨F.one⟩ ⟨op⟩ ⟨id⟩ np
   let _ : CommGroup (Fin r) :=
     { mul := op, one := F.one, inv := id, div := op, div_eq_mul_inv := fun _ _ => rfl,
-      npow := npowRec, npow_zero := fun _ => rfl, npow_succ := fun _ _ => rfl,
-      zpow := zpowRec, zpow_zero' := fun _ => rfl, zpow_succ' := fun _ _ => rfl,
-      zpow_neg' := fun _ => rfl,
+      npow := np, npow_zero := fun _ => rfl, npow_succ := fun _ _ => rfl,
+      zpow := zp, zpow_zero' := fun _ => rfl, zpow_succ' := fun _ _ => rfl,
+      zpow_neg' := fun _ _ => rfl,
       one_mul := hz0, mul_comm := hcm
       mul_one := fun a => (hcm a _).trans (hz0 a), inv_mul_cancel := hsl
       mul_assoc := fun a b c => by
