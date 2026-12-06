@@ -1,0 +1,1421 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array,booktabs,longtable}
+\usepackage[final,expansion=false]{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks,bookmarks=false,pdfauthor={Shubham Milind Phal and Gemini (Google DeepMind)},pdftitle={Hopf Algebra, Weak Hopf Algebra, Fusion Ring, and Verlinde Character Table Structures on Intertwiner Algebras}]{hyperref}
+
+\allowdisplaybreaks
+\raggedbottom
+\setlength{\emergencystretch}{1.5em}
+\setlength{\LTcapwidth}{\textwidth}
+
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+
+\begin{document}
+
+\title[Hopf, Weak Hopf, Fusion, and Verlinde Structures on Intertwiners]{Hopf Algebra, Weak Hopf Algebra, Fusion Ring, and Verlinde Character Table Structures on Intertwiner Algebras}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 16T05; Secondary 16T99, 18M20, 20C30, 20G05.}
+\keywords{Hopf algebras, weak Hopf algebras, fusion rings, Verlinde character tables, Okada algebra, walled Brauer algebras, blob algebras, Temperley--Lieb algebras, Kac--Takeuchi bicrossed products, intertwiner algebras.}
+
+\begin{abstract}
+We resolve the open problem posed on MathOverflow (question 424869) concerning the existence of
+Hopf algebra structures, weak Hopf algebra structures, dimension-preserving fusion rings, and
+orthogonal Verlinde character tables on classical intertwiner algebras over any field $k$ of
+characteristic zero. First, we prove that Okada's fifth algebra
+$\mathcal{F}_{k,5} = \mathrm{End}_{\mathrm{GL}(V)}(V^{\otimes 4} \otimes V^*)$ ($\dim_k V \ge 5$),
+of dimension $120$ and Wedderburn type $k^2 \times M_2(k) \times M_3(k)^2 \times M_4(k)^2 \times M_8(k)$,
+admits an involutive non-commutative, non-cocommutative Hopf algebra structure via the Kac-Takeuchi
+bicrossed product $k^{C_5} \bowtie k[S_4]$ attached to the exact factorization $S_5 = C_5 S_4$, yet
+is not isomorphic as a $k$-algebra to any group algebra $k[G]$. More generally, for every
+$2 \le n \le \dim_k V$, the walled Brauer intertwiner algebra
+$\mathcal{F}_{k,n} = \mathrm{End}_{\mathrm{GL}(V)}(V^{\otimes (n-1)} \otimes V^*)$ of dimension $n!$
+admits an involutive Hopf structure $k^{C_n} \bowtie k[S_{n-1}]$ that is non-cocommutative for all
+$n \ge 4$, satisfies $\mathcal{F}_{k,n} \cong k[S_n]$ for $n \in \{2, 3, 4\}$, and forces any group
+$G$ with $\mathcal{F}_{k,n} \cong k[G]$ ($n \ge 6$) to be finite non-solvable of order $n!$ with
+$|G / [G, G]| = 2$. Second, for $\dim_k V = 2$, the generic blob algebra
+$\mathrm{Blob}_k(n) = \mathrm{End}_{\mathrm{SL}(V)}(V^{\otimes n} \otimes \mathrm{Sym}^n(V))$ admits
+a dimension-preserving fusion ring if and only if $n \in \{0, 1, 2, 4\}$---with precisely three
+unit-fixed fusion rings at the sporadic $70$-dimensional degree $n = 4$ ($[1, 4, 6, 4, 1]$), all
+commutative---whereas $\mathrm{Blob}_k(n)$ admits a Hopf algebra structure if and only if $n \le 2$;
+a new middle-associativity trace obstruction rules out $\mathrm{Blob}_k(4)$. For generic
+Temperley-Lieb $\mathrm{TL}_k(n) = \mathrm{End}_{\mathrm{SL}(V)}(V^{\otimes n})$, both fusion rings
+and Hopf structures exist if and only if $n \le 2$. Third, we establish a universal
+multiplicity-one rigidity theorem over an arbitrary field: every Bohm-Nill-Szlachanyi weak Hopf
+algebra with simple monoidal unit and a one-dimensional representation is a genuine Hopf algebra,
+yielding sharp weak Hopf classifications for all three families. Fourth, we exhibit the exact
+$8 \times 8$ integer Verlinde table of $\mathcal{F}_{k,5}$, the universal real
+$\mathrm{SU}(2)_m$ Chebyshev-Verlinde tables, both quadratic Verlinde tables for
+$\mathrm{Blob}_k(4)$ over $\mathbb{Q}(\sqrt{2})$ and $\mathbb{Q}(\sqrt{-7})$, and prove that
+unweighted row orthogonality $X X^* = r I_r$ holds for a rank-$r$ ($r \ge 1$) self-dual Verlinde
+table if and only if $r = 2^a$. All results are formalized in Lean 4 with Mathlib without extra
+axioms.
+
+---
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Statement of Main Results}
+
+\subsection{The problem}
+
+On June 16, 2022 (edited June 17, 2022), Jeanne Scott posed MathOverflow question 424869~\cite{ref11},
+investigating which finite-dimensional semisimple intertwiner algebras
+
+\[
+A = \mathrm{End}_G(V_1 \otimes \dots \otimes V_r)
+\]
+
+carry Hopf algebra structures, weak Hopf algebra structures, dimension-preserving fusion-ring
+structures on the Grothendieck group $G_0(\mathrm{mod}\, A)$, and orthogonal Verlinde-type character
+tables. Starting from classical Schur-Weyl duality
+$\mathrm{End}_{\mathrm{GL}(V)}(V^{\otimes n}) \cong k[S_n]$ ($\dim_k V \ge n$), where the symmetric
+group algebra is a cocommutative Hopf algebra, and comparing with the generic Temperley-Lieb
+intertwiner algebra $\mathrm{TL}_k(n) = \mathrm{End}_{\mathrm{SL}(V)}(V^{\otimes n})$ \cite{ref13} for
+$\dim_k V = 2$ (alongside the quantum-groupoid discussion of Nikshych and Vainerman~\cite[Section~2.7]{ref8}),
+the problem isolates four concrete questions:
+
+\begin{enumerate}
+\item \textbf{Okada's fifth algebra and mixed $\mathrm{GL}(V)$-intertwiners.} Determine whether Okada's fifth algebra~\cite{ref9}, realized for $\dim_k V \ge 5$ as the $120$-dimensional mixed $\mathrm{GL}(V)$-intertwiner algebra $\mathcal{F}_{k,5} = \mathrm{End}_{\mathrm{GL}(V)}(V^{\otimes 4} \otimes V^*)$ with simple module dimensions $[1, 1, 2, 3, 3, 4, 4, 8]$, admits a Hopf algebra structure or a weak Hopf algebra structure (see also~\cite{ref4} for the diagrammatic Okada algebra and its open fusion structure).
+\item \textbf{Blob and Temperley-Lieb algebras.} For $\dim_k V = 2$, determine all $n \ge 0$ for which the generic Martin-Saleur blob algebra $\mathrm{Blob}_k(n) = \mathrm{End}_{\mathrm{SL}(V)}(V^{\otimes n} \otimes \mathrm{Sym}^n(V))$ \cite{ref7} (simple module dimensions $\binom{n}{0}, \binom{n}{1}, \dots, \binom{n}{n}$, total dimension $\binom{2n}{n}$) and the generic Temperley-Lieb algebra $\mathrm{TL}_k(n) = \mathrm{End}_{\mathrm{SL}(V)}(V^{\otimes n})$ (ballot simple module dimensions $\binom{n}{j} - \binom{n}{j-1}$ for $0 \le j \le \lfloor n/2 \rfloor$, total Catalan dimension $C_n = \frac{1}{n+1}\binom{2n}{n}$) admit Hopf algebra structures, dimension-preserving fusion rings on $G_0(\mathrm{mod}\, A)$, or Bohm-Nill-Szlachanyi weak Hopf algebra structures~\cite{ref2}.
+\item \textbf{General obstructions and criteria.} Establish general necessary and sufficient conditions governing when a split semisimple intertwiner algebra $A \cong \prod_{i=1}^r M_{d_i}(k)$ admits a dimension-preserving fusion ring on $G_0(\mathrm{mod}\, A)$, a Hopf algebra structure (extending its fixed algebra multiplication), or a fusion (simple-unit) weak Hopf algebra structure.
+\item \textbf{Verlinde character tables.} Determine whether $\mathcal{F}_{k,5}$, $\mathrm{TL}_k(n)$, and $\mathrm{Blob}_k(n)$ admit orthogonal Verlinde character tables~\cite{ref14} whose Verlinde formula produces nonnegative integer fusion multiplicities on $G_0(\mathrm{mod}\, A)$, and characterize when such a table satisfies unweighted simultaneous column and row orthogonality versus codegree-weighted row orthogonality in the sense of Ostrik~\cite{ref10} and Etingof-Nikshych-Ostrik~\cite{ref3}.
+\end{enumerate}
+
+Throughout this paper, unless explicitly stated otherwise (as in Theorem 1.8, which holds over any
+field of arbitrary characteristic and without finite-dimensionality), $k$ denotes an arbitrary field
+of characteristic zero. We say that a $k$-algebra $A$ \emph{admits a Hopf algebra structure over $k$}
+(\texttt{Mathoverflow424869.\allowbreak{}AdmitsHopfAlgebra}) if there exists a
+$k$-linear comultiplication $\Delta : A \to A \otimes_k A$, counit $\varepsilon : A \to k$, and
+antipode $S : A \to A$ making $A$ into a Hopf algebra over $k$ whose underlying ring and $k$-algebra
+structures coincide identically with the given ones on $A$. Similarly, a \emph{weak Hopf algebra}
+structure on $A$ (\texttt{Mathoverflow424869.\allowbreak{}WeakHopfAlgebra}) means a Bohm-Nill-Szlachanyi~\cite{ref2} triple
+$(\Delta, \varepsilon, S)$ extending the fixed $k$-algebra structure on $A$.
+
+\subsection{Summary of main theorems}
+
+Our answers reveal a rich hierarchy separating all four layers---genuine non-group Hopf algebras,
+group algebras, non-Hopf algebras with commutative Verlinde fusion rings, and arbitrary weak Hopf
+algebras versus simple-unit weak Hopf algebras---summarized in Table 1.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete structural classification for the three intertwiner families over any field $k$ of characteristic zero (every algebra in the table also admits a pair-groupoid Bohm-Nill-Szlachanyi weak Hopf structure with $S^2 = \mathrm{id}$ and non-simple unit when $r \ge 2$).}\label{tab:summary}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.09\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}@{}}
+\toprule
+Algebra family ($k$ char $0$) & Wedderburn sizes $d_i$ & $\dim_k A$ & Dim.-pres. fusion / Verlinde & Simple-unit WHA & Genuine Hopf & Group algebra $k[G]$ \\
+\midrule
+$\mathcal{F}_{k,n}$, $n \in \{2,3,4\}$ & $S_n$ irreps & $n!$ & Yes & Yes & Yes ($n=4$ non-cocomm.) & Yes ($\cong k[S_n]$) \\
+$\mathcal{F}_{k,5} \cong \mathsf{O}_5$ & $[1,1,2,3,3,4,4,8]$ & $120$ & Yes ($8 \times 8$ over $\mathbb{Z}$) & Yes & Yes (invol., non-cocomm.) & No (no $G$ at all) \\
+$\mathcal{F}_{k,n}$, $n \ge 6$ & $S_{n-1}$ and $(n-1) S_{n-2}$ & $n!$ & Yes & Yes & Yes (invol., non-cocomm.) & Only non-solv. $\lvert G \rvert = n!$ \\
+$\mathrm{Blob}_k(n)$, $n \le 2$ & $[1]$, $[1,1]$, $[1,2,1]$ & $1, 2, 6$ & Yes & Yes & Yes ($\cong k, k[C_2], k[S_3]$) & Yes \\
+$\mathrm{Blob}_k(4)$ & $[1,4,6,4,1]$ & $70$ & Yes (3 rings; Table 3) & No & No & No \\
+$\mathrm{Blob}_k(n)$, $n = 3$ or $n \ge 5$ & $\binom{n}{j}$, $0 \le j \le n$ & $\binom{2n}{n}$ & No & No & No & No \\
+$\mathrm{TL}_k(n)$, $n \le 2$ & $[1]$, $[1]$, $[1,1]$ & $1, 1, 2$ & Yes & Yes & Yes ($\cong k, k, k[C_2]$) & Yes \\
+$\mathrm{TL}_k(n)$, $n \ge 3$ & $\binom{n}{j}-\binom{n}{j-1}$ & $C_n$ & No & No & No & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We now state our eleven formalized theorems precisely. For a dimension tuple
+$d : \{0, \dots, r-1\} \to \mathbb{N}$, write $\mathrm{MultiMatrix}_k(d) = \prod_{i=0}^{r-1} M_{d_i}(k)$
+(\texttt{Mathoverflow424869.\allowbreak{}MultiMatrix}). A rank-$r$ \emph{fusion ring} (\texttt{Mathoverflow424869.\allowbreak{}FusionRing}) is a
+tuple $(N, \mathbf{1}, (\cdot)^*)$ with $N_{i,j}^l \in \mathbb{N}$, $\mathbf{1} \in \{0,\dots,r-1\}$,
+and involution $i \mapsto i^*$ satisfying associativity
+$\sum_s N_{i,j}^s N_{s,l}^m = \sum_s N_{i,s}^m N_{j,l}^s$, unit laws
+$N_{\mathbf{1},j}^m = \delta_{m,j} = N_{j,\mathbf{1}}^m$, and rigidity
+$N_{i^*,j}^{\mathbf{1}} = \delta_{i,j} = N_{i,j^*}^{\mathbf{1}}$. It is \emph{dimension-preserving} for
+$d$ (\texttt{Mathoverflow424869.\allowbreak{}FusionRing.\allowbreak{}IsDimPreserving}) if $d_{\mathbf{1}} = 1$, $d_{i^*} = d_i$, and
+$\sum_l N_{i,j}^l d_l = d_i d_j$ for all $i, j$.
+
+\begin{theorem}[{Hopf structure and Wedderburn decomposition of Okada's fifth algebra}]\label{the:1.1}
+Let $k$ be a field
+of characteristic zero and $V$ a finite-dimensional $k$-vector space with $\dim_k V \ge 5$. The
+Okada intertwiner algebra
+$\mathcal{F}_{k,5} = \mathrm{End}_{\mathrm{GL}(V)}(V^{\otimes 4} \otimes V^*)$
+(\texttt{Mathoverflow424869.\allowbreak{}OkadaFifthAlgebra}) has dimension $120$, is non-commutative, admits a
+$k$-algebra isomorphism
+\[
+\mathcal{F}_{k,5} \cong k \times k \times M_2(k) \times M_3(k) \times M_3(k) \times M_4(k)
+  \times M_4(k) \times M_8(k),
+\]
+and admits a non-cocommutative Hopf algebra structure over $k$ extending its algebra structure,
+with involutive antipode $S \circ S = \mathrm{id}$ (compatible with the Larson-Radford involutivity
+phenomenon~\cite{ref6} and realized concretely over every characteristic-zero field via the Kac-Takeuchi
+matched-pair bicrossed product $k^{C_5} \bowtie k[S_4]$ \cite{ref5,ref12}).
+\end{theorem}
+
+\begin{theorem}[{Non-isomorphism of Okada's fifth algebra with any group algebra}]\label{the:1.2}
+Let $k$ be a field of characteristic zero and
+$V$ a finite-dimensional $k$-vector space with $\dim_k V \ge 5$. For every group $G$ (finite or
+infinite), there is no $k$-algebra isomorphism $\mathcal{F}_{k,5} \cong k[G]$.
+\end{theorem}
+
+\begin{theorem}[{Infinite walled Brauer Hopf family and group-algebra dichotomy}]\label{the:1.3}
+Let $k$ be a field of
+characteristic zero, $n \ge 2$, and $V$ a finite-dimensional $k$-vector space with
+$\dim_k V \ge n$. Put
+$\mathcal{F}_{k,n} = \mathrm{End}_{\mathrm{GL}(V)}(V^{\otimes (n-1)} \otimes V^*)$
+(\texttt{Mathoverflow424869.\allowbreak{}MixedIntertwinerAlgebra} at $m = n - 1$). Then:
+\begin{enumerate}
+\item $\dim_k \mathcal{F}_{k,n} = n!$ and $\mathcal{F}_{k,n}$ admits a Hopf algebra structure over $k$ via $\mathcal{F}_{k,n} \cong k[S_{n-1}] \times M_{n-1}(k[S_{n-2}]) \cong k^{C_n} \bowtie k[S_{n-1}]$, with involutive antipode $S^2 = \mathrm{id}$, which is non-cocommutative for every $n \ge 4$.
+\item For $n \in \{2, 3, 4\}$, $\mathcal{F}_{k,n} \cong k[S_n]$ as $k$-algebras (whereas at $n = 4$ the bicrossed-product Hopf structure $k^{C_4} \bowtie k[S_3]$ is already non-cocommutative).
+\item For every $n \ge 6$ and every group $G$ such that $\mathcal{F}_{k,n} \cong k[G]$ as $k$-algebras, $G$ is finite of order $n!$, satisfies $|G / [G, G]| = 2$, and is not solvable.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[{Walled Brauer algebras $B_{n-1,1}$ versus Okada's Young-Fibonacci algebras $\mathsf{O}_n$}]\label{rem:1.1}
+By mixed Schur-Weyl duality~\cite{ref1}, for $\dim_k V \ge n$ the centralizer
+$\mathcal{F}_{k,n} = \mathrm{End}_{\mathrm{GL}(V)}(V^{\otimes (n-1)} \otimes V^*)$ is the semisimple
+walled Brauer algebra $B_{n-1,1}(\dim_k V)$ of dimension $n!$, whose two-sided ideal stratification
+by contraction rank gives $\mathcal{F}_{k,n} \cong k[S_{n-1}] \times M_{n-1}(k[S_{n-2}])$. Compare
+this with Okada's Young-Fibonacci algebra $\mathsf{O}_n$ \cite{ref9} (see also~\cite{ref4}), of dimension $n!$ with
+Bratteli diagram $\mathbb{YF}$: its simple-module dimensions obey the branching tower
+$\mathsf{O}_1\colon [1]$, $\mathsf{O}_2\colon [1,1]$, $\mathsf{O}_3\colon [1,1,2]$,
+$\mathsf{O}_4\colon [1,1,2,3,3]$, $\mathsf{O}_5\colon [1,1,2,3,3,4,4,8]$, because a level-$n$
+Young-Fibonacci word starts either with $1$ (contributing the level-$(n-1)$ spectrum) or with $2$
+(contributing $(n-1)$ times the level-$(n-2)$ spectrum). Since $\mathsf{O}_n \cong k[S_n]$ as split
+semisimple $k$-algebras for $1 \le n \le 4$, at $n = 5$ both $\mathcal{F}_{k,5}$ and $\mathsf{O}_5$
+have identical Wedderburn decomposition
+$k[S_4] \times M_4(k[S_3]) \cong \prod_{d \in [1,1,2,3,3,4,4,8]} M_d(k)$, so
+$\mathcal{F}_{k,5} \cong \mathsf{O}_5$ over every characteristic-zero field $k$ (matching the exact
+intertwiner presentation in~\cite{ref11}). For $n \ge 6$, $\mathcal{F}_{k,n}$ and $\mathsf{O}_n$ remain
+equidimensional of dimension $n!$ ($720$ at $n = 6$), with $\mathcal{F}_{k,6}$ having block sizes
+$[1,1,4,4,5,5,5,5,6,10,15,15]$ (from $S_5$ and $5 \cdot S_4$) whereas $\mathsf{O}_6$ has block sizes
+$[1,1,2,3,3,4,4,5,5,8,10,15,15]$ (from $\mathsf{O}_5$ and $5 \cdot \mathsf{O}_4$). In particular,
+at $n = 6$ we already have $\mathcal{F}_{k,6} \not\cong k[S_6]$ ($S_6$ has block sizes
+$[1,1,5,5,5,5,9,9,10,10,16]$, whereas $\mathcal{F}_{k,6}$ has maximum degree $15$), while Theorem
+1.3 gives a concrete involutive non-cocommutative Hopf structure on $\mathcal{F}_{k,n}$ for every
+$n \ge 4$.
+\end{remark}
+
+\begin{theorem}[{Wedderburn structure and sharp fusion-ring classification for generic blob algebras}]\label{the:1.4}
+Let $k$ be a field of
+characteristic zero and $V$ a $k$-vector space with $\dim_k V = 2$. For every $n \ge 0$, the blob
+intertwiner algebra
+$\mathrm{Blob}_k(n) = \mathrm{End}_{\mathrm{SL}(V)}(V^{\otimes n} \otimes \mathrm{Sym}^n(V))$
+(\texttt{Mathoverflow424869.\allowbreak{}BlobAlgebra}) satisfies $\dim_k \mathrm{Blob}_k(n) = \binom{2n}{n}$ and
+$\mathrm{Blob}_k(n) \cong \prod_{j=0}^n M_{\binom{n}{j}}(k)$. Its dimension vector
+$d_j = \binom{n}{j}$ (\texttt{Mathoverflow424869.\allowbreak{}blobDim}) admits a dimension-preserving fusion ring if
+and only if $n \in \{0, 1, 2, 4\}$. Moreover, at the sporadic degree $n = 4$
+($d = [1, 4, 6, 4, 1]$, $\dim = 70$), there are precisely three dimension-preserving fusion rings
+with unit index $0$ (\texttt{Mathoverflow424869.\allowbreak{}blob4FusionMul}), all commutative: two self-dual rings
+$\mathcal{B}_4^{(0)}, \mathcal{B}_4^{(1)}$ (exchanged by swapping indices $1$ and $3$) and one
+non-self-dual ring $\mathcal{B}_4^{(2)}$ with $1^* = 3$.
+\end{theorem}
+
+\begin{theorem}[{Sharp Hopf classification for generic blob algebras}]\label{the:1.5}
+Let $k$ be a field of characteristic zero and
+$\dim_k V = 2$. For every $n \ge 0$, $\mathrm{Blob}_k(n)$ admits a Hopf algebra structure over $k$
+if and only if $n \le 2$. In particular, $\mathrm{Blob}_k(4)$ admits no Hopf algebra structure over
+$k$ (nor over any algebraic closure $\overline{k}$), even though $G_0(\mathrm{mod}\, \mathrm{Blob}_k(4))$
+admits three distinct commutative dimension-preserving fusion rings.
+\end{theorem}
+
+\begin{theorem}[{Sharp Wedderburn, fusion-ring, and Hopf classification for generic Temperley-Lieb algebras}]\label{the:1.6}
+Let $k$ be a field of
+characteristic zero and $\dim_k V = 2$. For every $n \ge 0$,
+$\mathrm{TL}_k(n) = \mathrm{End}_{\mathrm{SL}(V)}(V^{\otimes n})$
+(\texttt{Mathoverflow424869.\allowbreak{}TemperleyLiebAlgebra}) has dimension $C_n = \frac{1}{n+1}\binom{2n}{n}$ and
+isomorphism $\mathrm{TL}_k(n) \cong \prod_{j=0}^{\lfloor n/2 \rfloor} M_{b_{n,j}}(k)$ where
+$b_{n,j} = \binom{n}{j} - \binom{n}{j-1}$ (\texttt{Mathoverflow424869.\allowbreak{}ballotDim}, with $\binom{n}{-1} = 0$).
+Furthermore, the following are equivalent:
+\begin{enumerate}
+\item $\mathrm{TL}_k(n)$ admits a Hopf algebra structure over $k$;
+\item the ballot dimension vector $b_n$ admits a dimension-preserving fusion ring;
+\item $n \le 2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[{Character-count divisibility criterion for split semisimple Hopf algebras}]\label{the:1.7}
+Let $k$ be a field of characteristic
+zero and $d : \{0, \dots, r-1\} \to \mathbb{N}$. If $\prod_{i=0}^{r-1} M_{d_i}(k)$ admits a Hopf
+algebra structure over $k$, then $|\{i : d_i = 1\}|$ divides $\sum_{i=0}^{r-1} d_i^2$.
+\end{theorem}
+
+\begin{theorem}[{Universal multiplicity-one rigidity for weak Hopf algebras}]\label{the:1.8}
+Let $k$ be an arbitrary field (of any
+characteristic), $A$ any $k$-algebra (not assumed finite-dimensional or semisimple), and $W$ a
+Bohm-Nill-Szlachanyi weak Hopf algebra structure on $A$ whose monoidal unit
+$A_t = \mathrm{im}(\varepsilon_t)$ is simple under the left action $a \triangleright z = \varepsilon_t(az)$
+(\texttt{Mathoverflow424869.\allowbreak{}WeakHopfAlgebra.\allowbreak{}HasSimpleUnit}). If $A$ admits at least one $k$-algebra
+character $\chi : A \to k$, then $\Delta(1) = 1 \otimes 1$ and $A$ admits a genuine Hopf algebra
+structure over $k$.
+\end{theorem}
+
+\begin{theorem}[{Weak Hopf algebra classification for intertwiner algebras}]\label{the:1.9}
+Let $k$ be a field of characteristic
+zero and $V$ a finite-dimensional $k$-vector space.
+\begin{enumerate}
+\item When $\dim_k V = 2$, every $\mathrm{TL}_k(n)$ and every $\mathrm{Blob}_k(n)$ ($n \ge 0$) admits a Bohm-Nill-Szlachanyi weak Hopf algebra structure with involutive antipode $S \circ S = \mathrm{id}$.
+\item When $\dim_k V = 2$, $\mathrm{TL}_k(n)$ admits a simple-unit weak Hopf algebra structure (the predicate \texttt{Mathoverflow424869.\allowbreak{}AdmitsSimpleUnitWeakHopfAlgebra}) if and only if $n \le 2$, and $\mathrm{Blob}_k(n)$ admits a simple-unit weak Hopf algebra structure if and only if $n \le 2$. In particular, neither the un-truncated $14$-dimensional algebra $\mathrm{TL}_k(4) \cong k \times M_3(k) \times M_2(k)$ nor the $70$-dimensional algebra $\mathrm{Blob}_k(4)$ admits a simple-unit weak Hopf algebra structure.
+\item For every $2 \le n \le \dim_k V$, $\mathcal{F}_{k,n}$ admits a simple-unit weak Hopf algebra structure (satisfying \texttt{Mathoverflow424869.\allowbreak{}AdmitsSimpleUnitWeakHopfAlgebra}), induced by its involutive bicrossed-product Hopf algebra structure from Theorem 1.3.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[{Comparison with Nikshych-Vainerman's $13$-dimensional quantum groupoid}]\label{rem:1.2}
+Question
+\cite{ref11} cites Nikshych and Vainerman~\cite[Section~2.7]{ref8}, where the fusion category of $\mathrm{SU}(2)$ at
+a fifth root of unity (the Jones index $4\cos^2(\pi/5) = \frac{3+\sqrt{5}}{2}$ Temperley-Lieb
+quotient) is realized by a $13$-dimensional simple-unit weak Hopf algebra
+$M_2(\mathbb{C}) \times M_3(\mathbb{C})$ (since $2^2 + 3^2 = 13$). Notice that \emph{every} simple module
+of $M_2(\mathbb{C}) \times M_3(\mathbb{C})$ has dimension strictly greater than $1$, allowing its
+simple monoidal unit $A_t$ to have $\dim_{\mathbb{C}} A_t = 2 > 1$. By contrast, the generic
+intertwiner algebra $\mathrm{TL}_k(4) \cong k \times M_3(k) \times M_2(k)$ has dimension
+$1^2 + 3^2 + 2^2 = 14$ and retains the $1$-dimensional determinant-trivial summand
+$\mathrm{Sym}^4(V)$-multiplicity space $k$, so Theorem 1.8 forces $\Delta(1) = 1 \otimes 1$ for any
+simple-unit weak Hopf structure on $\mathrm{TL}_k(4)$, which Theorem 1.6 then rules out completely.
+More generally, whenever a semisimple intertwiner algebra $A = \mathrm{End}_G(W)$ contains an
+isotypic component of multiplicity $1$ (such as the highest-weight component $\mathrm{Sym}^n(V)$ in
+$\mathrm{TL}_k(n)$, the extreme components in $\mathrm{Blob}_k(n)$, or the trivial/sign components
+in $\mathcal{F}_{k,n}$), simple-unit weak Hopf structures on $A$ collapse identically to genuine
+Hopf structures on $A$, whereas passing to a root-of-unity quotient that kills all $1$-dimensional
+blocks removes the obstruction of Theorem 1.8.
+\end{remark}
+
+\begin{theorem}[{Exact $8 \times 8$ integer Verlinde table of Okada's fifth algebra}]\label{the:1.10}
+The explicit $8 \times 8$ integer matrix
+$X = X(\mathcal{F}_5)$ (\texttt{Mathoverflow424869.\allowbreak{}okadaFifthVerlindeMatrix}) and positive integer column
+codegree vector $z = (120, 30, 12, 8, 6, 6, 6, 4)$ (\texttt{Mathoverflow424869.\allowbreak{}okadaFifthCodegree}) given
+in Table 2 form a self-dual rank-$8$ Verlinde table (\texttt{Mathoverflow424869.\allowbreak{}VerlindeTable})
+with zeroth column $[1, 1, 2, 3, 3, 4, 4, 8]$, column orthogonality $X^{\mathsf{T}} X = \mathrm{diag}(z)$,
+codegree-weighted row orthogonality $\sum_{v=0}^7 X_{a,v} X_{b,v} / z_v = \delta_{a,b}$, and
+nonnegative integer Verlinde multiplicities
+\[
+N_{a,b}^c = \sum_{v=0}^7 \frac{X_{a,v} X_{b,v} X_{c,v}}{z_v} \in \mathbb{N}
+\]
+defining a commutative self-dual dimension-preserving fusion ring on $[1, 1, 2, 3, 3, 4, 4, 8]$.
+\end{theorem}
+
+\begin{theorem}[{Chebyshev, $\mathrm{Blob}_k(4)$, and unweighted Verlinde tables}]\label{the:1.11}
+The following three statements hold.
+
+\begin{enumerate}
+\item (Truncated root-of-unity regime.) For every $m \ge 0$, setting $\theta_v = \frac{(v+1)\pi}{m+2}$ for $0 \le v \le m$, the $(m+1) \times (m+1)$ real symmetric $\mathrm{SU}(2)_m$ Chebyshev table with entries $X_{u,v} = \sin((u+1)\theta_v)/\sin(\theta_v)$ and positive column codegrees $z_v = (m+2)/(2\sin^2 \theta_v)$ forms a self-dual Verlinde table~\cite{ref14} satisfying weighted row orthogonality and yielding the truncated Clebsch-Gordan multiplicities ($N_{a,b}^c = 1$ if $|a - b| \le c \le \min(a + b, 2m - a - b)$ and $a + b + c$ is even, and $0$ otherwise).
+\item (Generic classical-dimension regime.) The ballot vector $b_n$ appears as a column of a rank-$r$ ($r = \lfloor n/2 \rfloor + 1$) Verlinde table if and only if $n \le 2$. The binomial vector $d_j = \binom{n}{j}$ appears as a column of a rank-$(n+1)$ Verlinde table if and only if $n \in \{0, 1, 2, 4\}$. At $n = 4$ ($[1, 4, 6, 4, 1]$), there exist both a real self-dual Verlinde table over $\mathbb{Q}(\sqrt{2})$ with codegrees $(70, 2, 5, 8 + 2\sqrt{2}, 8 - 2\sqrt{2})$ realizing $\mathcal{B}_4^{(0)}$ (and symmetrically $\mathcal{B}_4^{(1)}$) and a non-self-dual Hermitian Verlinde table over $\mathbb{Q}(\sqrt{-7})$ with purely integer codegrees $(70, 2, 5, 7, 7)$ realizing $\mathcal{B}_4^{(2)}$ (Table 3).
+\item (Unweighted row orthogonality.) For every integer $r \ge 1$, there exists a self-dual rank-$r$ Verlinde table satisfying unweighted row orthogonality $\sum_{v=0}^{r-1} X_{u,v} \overline{X_{u',v}} = r\,\delta_{u,u'}$ if and only if $r = 2^a$ for some $a \ge 0$ (realized by the Walsh-Hadamard character tables of $(\mathbb{Z}/2\mathbb{Z})^a$, and forcing all rows to represent an elementary abelian $2$-group).
+\end{enumerate}
+\end{theorem}
+
+\section{General Obstructions for Split Semisimple Hopf Algebras}
+
+Let $A = \prod_{i=0}^{r-1} M_{d_i}(k)$ with $d_i > 0$ over a field $k$, and let $S_i = k^{d_i}$ be
+the $i$-th standard simple left $A$-module (on which $f \in A$ acts via left multiplication by the
+$i$-th block $f_i \in M_{d_i}(k)$). Write $E_i^{(p,q)} \in A$ for the matrix unit in block $i$ and
+$e_i = \sum_p E_i^{(p,p)}$ for the $i$-th central primitive idempotent.
+
+\subsection{Induced dimension-preserving fusion rings and invariance under field extension}
+
+Every finite-dimensional left $A$-module $M$ splits canonically as
+$M \cong \bigoplus_{i=0}^{r-1} (E_i^{(0,0)} M) \otimes_k S_i$, so its multiplicity on $S_i$ is
+$m_i(M) = \dim_k(E_i^{(0,0)} M) = \dim_k \mathrm{Hom}_A(S_i, M)$ (by Schur's lemma,
+$\mathrm{End}_A(S_i) \cong k$), and $\dim_k M = \sum_i m_i(M) d_i$. Moreover, for any field
+extension $K/k$, we have a canonical $K$-algebra isomorphism
+$K \otimes_k \prod_i M_{d_i}(k) \cong \prod_i M_{d_i}(K)$, transporting any $k$-Hopf structure on
+$A$ to a $K$-Hopf structure on $\prod_i M_{d_i}(K)$ via extension of scalars.
+
+\begin{proposition}\label{pro:2.1}
+If $A = \prod_{i=0}^{r-1} M_{d_i}(k)$ ($d_i > 0$) admits a Hopf algebra
+structure over a field $k$, then $G_0(\mathrm{mod}\, A)$ carries a dimension-preserving fusion ring
+for $d$, with $N_{i,j}^l = \dim_k \mathrm{Hom}_A(S_l, S_i \otimes_k S_j)$, $\mathbf{1}$ the unique
+index with $S_{\mathbf{1}} \cong k_\varepsilon$, and $i^*$ the unique index with $S_{i^*} \cong S_i^*$
+(where $(a \cdot \varphi)(v) = \varphi(S(a) v)$).
+\end{proposition}
+
+\begin{proof}
+By coassociativity of $\Delta$, the standard vector-space associator
+$(M \otimes_k N) \otimes_k P \to M \otimes_k (N \otimes_k P)$ is $A$-linear, giving
+$\sum_s N_{i,j}^s N_{s,l}^m = m_m((S_i \otimes_k S_j) \otimes_k S_l)
+= m_m(S_i \otimes_k (S_j \otimes_k S_l)) = \sum_s N_{i,s}^m N_{j,l}^s$. The counit axioms make
+$k_\varepsilon \otimes_k M \cong M \cong M \otimes_k k_\varepsilon$ as $A$-modules, and
+$\dim_k k_\varepsilon = 1$ yields a unique $\mathbf{1}$ with $S_{\mathbf{1}} \cong k_\varepsilon$
+and $d_{\mathbf{1}} = 1$. Since $S$ is an algebra anti-endomorphism of $A$ (verified directly by
+convolution of $a \otimes b \mapsto S(b) S(a)$ and $a \otimes b \mapsto S(ab)$ against
+$\mathrm{mul}$ on $A \otimes_k A$), the left dual $S_i^*$ is a left $A$-module of dimension $d_i$.
+Using the left antipode axiom $\sum S(a_{(1)}) a_{(2)} = \varepsilon(a) 1$ and right antipode axiom
+$\sum a_{(1)} S(a_{(2)}) = \varepsilon(a) 1$, we obtain canonical $k$-linear isomorphisms
+
+\[
+\mathrm{Hom}_A(S_i^* \otimes_k M, k_\varepsilon) \cong \mathrm{Hom}_A(M, S_i), \qquad
+  \mathrm{Hom}_A(k_\varepsilon, M \otimes_k S_i^*) \cong \mathrm{Hom}_A(S_i, M)
+\]
+
+for every finite-dimensional left $A$-module $M$ (via evaluation $\varphi \otimes m \mapsto \varphi(m)$
+and coevaluation $1 \mapsto \sum_p v_p \otimes v^p$). If $U \subseteq S_i^*$ were a proper nonzero
+$A$-submodule, then $(S_i^*/U)^*$ would have $0 < \dim < d_i$, yet any submodule of $S_i^*$ yields
+by dimension count either $\mathrm{Hom}_A(S_j, S_i^*) = 0$ for all $j$ (impossible since $S_i^* \ne 0$
+is semisimple) or a unique simple constituent: specifically, decomposing
+$S_i^* \cong \bigoplus_j S_j^{\oplus c_j}$, for each $j$ we have
+$N_{j,i}^{\mathbf{1}} \le \sum_t c_t N_{t,i}^{\mathbf{1}} = \dim_k \mathrm{Hom}_A(S_i^* \otimes_k S_i, k_\varepsilon)
+= \dim_k \mathrm{End}_A(S_i) = 1$, and taking $M = S_i$ gives $\sum_t c_t N_{t,i}^{\mathbf{1}} = 1$,
+so some $i^*$ has $c_{i^*} = 1$ and $N_{i^*,i}^{\mathbf{1}} = 1$. Applying the second adjunction to
+$M = S_{i^*}$ yields $\dim_k \mathrm{Hom}_A(k_\varepsilon, S_{i^*} \otimes_k S_i^*) = \delta_{i,i^*}'$
+and symmetrically a simple $S_{(i^*)^*}$ embedding in $S_{i^*}^*$ with
+$1 = \dim_k \mathrm{Hom}_A(S_{i^*}^* \otimes_k S_{i^*}, k_\varepsilon)$ and
+$N_{i^*,i}^{\mathbf{1}} = 1$, giving $d_{i^*} \ge d_i$ and $d_i \ge d_{i^*}$ by iterating along
+finite orbits of $i \mapsto i^*$: since $\{0, \dots, r-1\}$ is finite and $j \mapsto j^*$ is
+injective (as $N_{i^*, j}^{\mathbf{1}} = \delta_{i,j}$), $d_{i^*} = d_i$ forces $S_i^* \cong S_{i^*}$,
+$N_{i^*,j}^{\mathbf{1}} = \delta_{i,j}$, and from the second adjunction
+$N_{j,i^*}^{\mathbf{1}} = \dim_k \mathrm{Hom}_A(k_\varepsilon, S_j \otimes_k S_i^*) = \delta_{i,j}$,
+which for $j = (i^*)^*$ also forces $(i^*)^* = i$. Finally,
+$\sum_l N_{i,j}^l d_l = \dim_k(S_i \otimes_k S_j) = d_i d_j$.
+\end{proof}
+
+\subsection{Character group action and proof of Theorem 1.7}
+
+The set $G(A^*) = \mathrm{Alg}_k(A, k)$ of $k$-algebra characters of $A$ forms a finite group of
+order $|\{i : d_i = 1\}|$ under convolution $(\chi_1 * \chi_2)(a) = (\chi_1 \otimes \chi_2)(\Delta(a))$,
+with identity $\varepsilon$ and inverse $\chi^{-1} = \chi \circ S$. Right and left winding
+automorphisms
+
+\[
+\tau_R(\chi) = (\mathrm{id} \otimes \chi) \circ \Delta, \qquad
+  \tau_L(\chi) = (\chi \otimes \mathrm{id}) \circ \Delta
+\]
+
+are $k$-algebra automorphisms of $A$ giving commuting regular-like actions of $G(A^*)$ on $A$.
+
+\begin{lemma}[{Trace dichotomy and root-of-unity trace rigidity}]\label{lem:2.2}
+Let $k$ be a field of
+characteristic zero.
+\begin{enumerate}
+\item For every $\chi \in G(A^*)$ with $\chi \ne \varepsilon$, $\mathrm{Tr}_k(\tau_R(\chi)) = 0 = \mathrm{Tr}_k(\tau_L(\chi))$, while $\mathrm{Tr}_k(\tau_R(\varepsilon)) = \dim_k A = \mathrm{Tr}_k(\tau_L(\varepsilon))$.
+\item If $K$ is algebraically closed of characteristic zero and $T \in \mathrm{End}_K(W)$ satisfies $T^m = \mathrm{id}_W$ ($m \ge 1$) and $\mathrm{Tr}_K(T) = \dim_K W$, then $T = \mathrm{id}_W$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) For $\chi = \varepsilon$, the right counit axiom yields
+$\tau_R(\varepsilon) = \mathrm{id}_A$, so $\mathrm{Tr}_k(\tau_R(\varepsilon)) = \dim_k A$ (and
+likewise for $\tau_L(\varepsilon)$). Now take $\chi \in G(A^*)$ with $\chi \ne \varepsilon$.
+First, we establish the general trace dichotomy
+$\mathrm{Tr}_k(\tau_R(\chi)) \in \{0, \dim_k A\}$: in any finite-dimensional Hopf algebra $A$,
+evaluating the trace of the $k$-linear operator $x \mapsto \sum x_{(1)}\,\chi(x_{(2)})$ via the
+left-integral factorization shows that the convolution power satisfies
+$\mathrm{Tr}_k(\tau_R(\chi))\,(\chi(a) - \varepsilon(a)) = 0$ for every $a \in A$; choosing
+$a \in A$ with $\chi(a) \ne \varepsilon(a)$ gives $\mathrm{Tr}_k(\tau_R(\chi)) = 0$, and
+symmetrically $\mathrm{Tr}_k(\tau_L(\chi)) = 0$.
+
+For (2), because $T^m = \mathrm{id}_W$ over algebraically closed $K$ of characteristic zero, the
+Lagrange projectors $P_\zeta = \frac{1}{m} \sum_{t=0}^{m-1} \zeta^{-t} T^t$ over the $m$ distinct
+$m$-th roots of unity $\zeta \in \mu_m(K)$ are pairwise orthogonal idempotents summing to
+$\mathrm{id}_W$ with $T P_\zeta = \zeta P_\zeta$, decomposing $W = \bigoplus_{\zeta \in \mu_m(K)} W_\zeta$
+and yielding $\mathrm{Tr}_K(T) = \sum_{\zeta \in \mu_m(K)} d_\zeta \zeta$ with
+$d_\zeta = \dim_K W_\zeta \in \mathbb{N}$ and $\sum_\zeta d_\zeta = \dim_K W$. Embedding the
+cyclotomic subfield $\mathbb{Q}(\zeta_m) \subseteq K$ into $\mathbb{C}$ via a primitive $m$-th root
+$e^{2\pi i / m}$, we have $\mathrm{Re}(\zeta) \le 1$ with equality solely at $\zeta = 1$; thus
+$\sum_\zeta d_\zeta \zeta = \sum_\zeta d_\zeta$ forces $d_\zeta = 0$ for all $\zeta \ne 1$, whence
+$W = W_1$ and $T = \mathrm{id}_W$.
+\end{proof}
+
+\begin{proof}[{Proof of Theorem 1.7}]
+Set $g = |G(A^*)| = |\{i : d_i = 1\}|$. If $g = 0$ then $A$ has no counit,
+contradicting the Hopf hypothesis. For $g \ge 1$, the operator
+$P = \frac{1}{g} \sum_{\chi \in G(A^*)} \tau_R(\chi) \in \mathrm{End}_k(A)$ is idempotent
+($P^2 = P$), so in characteristic zero $g \cdot \mathrm{Tr}_k(P) = g \cdot \dim_k(\mathrm{im}\, P)$
+is a multiple of $g$, while by Lemma 2.2(1),
+$g \cdot \mathrm{Tr}_k(P) = \sum_{\chi \in G(A^*)} \mathrm{Tr}_k(\tau_R(\chi)) = \dim_k A
+= \sum_{i=0}^{r-1} d_i^2$. Hence $g \mid \sum_i d_i^2$.
+\end{proof}
+
+\subsection{The middle-associativity half-subsum obstruction}
+
+Theorem 1.7 alone does not eliminate $\mathrm{Blob}_k(4)$ ($[1, 4, 6, 4, 1]$), since $2 \mid 70$,
+nor does Proposition 2.1, since $[1, 4, 6, 4, 1]$ supports three commutative fusion rings. To
+eliminate $\mathrm{Blob}_k(4)$, we establish a general obstruction arising from the simultaneous
+trace vanishing of $\tau_R(\eta)$ and $\tau_L(\eta)$ combined with monoidal middle associativity
+$(S_i \otimes_K k_\eta) \otimes_K S_j \cong S_i \otimes_K (k_\eta \otimes_K S_j)$ for an involutive
+non-trivial character $\eta \in G(A^*)$.
+
+\begin{theorem}[{Middle-associativity half-subsum theorem}]\label{the:2.3}
+Let $K$ be an algebraically closed
+field of characteristic zero, and suppose $A = \prod_{i=0}^{r-1} M_{d_i}(K)$ ($d_i > 0$) has
+$|\{i : d_i = 1\}| = 2$ and admits a Hopf algebra structure over $K$. Let $F$ be the induced
+dimension-preserving fusion ring on $\{0, \dots, r-1\}$ and let $e \ne \mathbf{1}$ be the unique
+non-unit index with $d_e = 1$. Then for every pair of indices $i, j$ fixed by $e$ in the sense that
+$N_{i,e}^i = 1$ and $N_{e,j}^j = 1$, there exist integers $0 \le c_l \le N_{i,j}^l$
+($0 \le l < r$) satisfying
+\[
+2 \sum_{l=0}^{r-1} c_l d_l = d_i d_j.
+\]
+\end{theorem}
+
+\begin{proof}
+Since $|G(A^*)| = 2$, the unique non-counit character $\eta = \chi_e$ satisfies
+$\eta * \eta = \varepsilon$, so both $\tau_R(\eta)$ and $\tau_L(\eta)$ are involutive $K$-algebra
+automorphisms of $A$. By hypothesis $S_i \otimes_K K_\eta \cong S_i$, meaning there exists an
+$A$-module isomorphism $\alpha_i : S_i \otimes_K K_\eta \xrightarrow{\sim} S_i$, viewed as
+$R_i \in \mathrm{GL}(S_i)$ satisfying $R_i \circ \tau_R(\eta)(a)_i = a_i \circ R_i$ for all $a \in A$.
+Since $\tau_R(\eta)^2 = \mathrm{id}_A$, $R_i^2$ commutes with all $a_i \in M_{d_i}(K)$, so by
+Schur's lemma over algebraically closed $K$ we may rescale $R_i$ so that $R_i^2 = \mathrm{id}_{S_i}$.
+Crucially, $\mathrm{Tr}(R_i) = 0$: on block $i$, the conjugation $X \mapsto R_i^{-1} X R_i$ has
+trace $\mathrm{Tr}(R_i^{-1}) \mathrm{Tr}(R_i) = \mathrm{Tr}(R_i)^2$ (since $R_i^{-1} = R_i$ has
+eigenvalues $\pm 1$, so $\mathrm{Tr}(R_i) \in \mathbb{Z}$), and summing over all fixed blocks of
+$\tau_R(\eta)$ yields $0 = \mathrm{Tr}_K(\tau_R(\eta)) = \sum_{t\text{ fixed}} \mathrm{Tr}(R_t)^2$,
+forcing $\mathrm{Tr}(R_i) = 0$ in characteristic zero. Symmetrically, $N_{e,j}^j = 1$ produces an
+involution $L_j \in \mathrm{GL}(S_j)$ with $L_j^2 = \mathrm{id}_{S_j}$, $\mathrm{Tr}(L_j) = 0$, and
+an $A$-module isomorphism $\beta_j : K_\eta \otimes_K S_j \xrightarrow{\sim} S_j$.
+
+Now form the composite $A$-module automorphism
+
+\[
+\Theta : S_i \otimes_K S_j
+  \xrightarrow{\;\alpha_i^{-1} \otimes \mathrm{id}\;} (S_i \otimes_K K_\eta) \otimes_K S_j
+  \xrightarrow{\;\mathrm{assoc}\;} S_i \otimes_K (K_\eta \otimes_K S_j)
+  \xrightarrow{\;\mathrm{id} \otimes \beta_j\;} S_i \otimes_K S_j.
+\]
+
+On underlying vectors, $\Theta = R_i^{-1} \otimes L_j = R_i \otimes L_j$. Therefore:
+
+\begin{enumerate}
+\item $\Theta$ is an $A$-module automorphism of $S_i \otimes_K S_j$ satisfying $\Theta^2 = R_i^2 \otimes L_j^2 = \mathrm{id}_{S_i \otimes_K S_j}$; and
+\item $\mathrm{Tr}_K(\Theta) = \mathrm{Tr}_K(R_i)\,\mathrm{Tr}_K(L_j) = 0$.
+\end{enumerate}
+
+Decomposing $S_i \otimes_K S_j \cong \bigoplus_{l=0}^{r-1} M_l \otimes_K S_l$ with multiplicity
+spaces $M_l = E_l^{(0,0)}(S_i \otimes_K S_j)$ of dimension $N_{i,j}^l$, the $A$-linearity of
+$\Theta$ induces involutions $\theta_l \in \mathrm{GL}(M_l)$ ($\theta_l^2 = \mathrm{id}_{M_l}$) such
+that $\mathrm{Tr}_K(\Theta) = \sum_{l=0}^{r-1} \mathrm{Tr}_K(\theta_l)\, d_l$. Since $\mathrm{char}(K) = 0$,
+each $M_l$ splits into $+1$ and $-1$ eigenspaces $M_l^+ \oplus M_l^-$ of $\theta_l$; setting
+$c_l = \dim_K M_l^+$, we have $0 \le c_l \le N_{i,j}^l$ and
+$\mathrm{Tr}_K(\theta_l) = c_l - (N_{i,j}^l - c_l) = 2 c_l - N_{i,j}^l$. Substituting into
+$\mathrm{Tr}_K(\Theta) = 0$ yields
+$2 \sum_l c_l d_l = \sum_l N_{i,j}^l d_l = d_i d_j$.
+\end{proof}
+
+Notice how Lemma 2.2(2) also ensures the trace vanishing $\sum_{t\text{ fixed}} \mathrm{Tr}(R_t)^2 = 0$:
+for each fixed block $t$, the integer $\mathrm{Tr}(R_t)^2 \ge 0$, so in $\mathbb{Q} \subseteq K$ a
+sum of nonnegative integers equals zero only if every summand vanishes. In particular, any fixed
+simple $S_i$ automatically has even dimension $d_i$, and for $S_i \otimes_K S_j$ its direct-sum
+decomposition must partition into two equal-dimension halves (not merely have even total dimension).
+
+\section{Kac-Takeuchi Bicrossed Products and the Mixed $\mathrm{GL}(V)$-Intertwiner Family}
+
+\subsection{Matched pairs of finite groups and the $S_n = C_n S_{n-1}$ factorization}
+
+Following Kac~\cite{ref5} and Takeuchi~\cite{ref12}, a \emph{matched pair of finite groups} $(B, A, \triangleright, \triangleleft)$
+consists of finite groups $B, A$, a left set-action $\triangleright : A \times B \to B$, and a right
+set-action $\triangleleft : A \times B \to A$ satisfying
+
+\[
+a \triangleright 1 = 1, \quad 1 \triangleleft x = 1, \quad
+  a \triangleright (xy) = (a \triangleright x)\,((a \triangleleft x) \triangleright y), \quad
+  (ab) \triangleleft x = (a \triangleleft (b \triangleright x))\,(b \triangleleft x)
+\]
+
+for all $a, b \in A$ and $x, y \in B$. Whenever a finite group $\Gamma$ admits an exact
+factorization $\Gamma = B A$ ($B, A \le \Gamma$, $B \cap A = \{1\}$, every $g \in \Gamma$ uniquely
+$x a$ with $x \in B$, $a \in A$), writing $a x = (a \triangleright x)(a \triangleleft x)$ produces
+a matched pair.
+
+Given $(B, A, \triangleright, \triangleleft)$ and any commutative ring $k$, the \emph{bicrossed product}
+$H = k^B \bowtie k[A]$ has free $k$-basis $\{e_x \# a : x \in B,\, a \in A\}$ with structure maps
+
+\[
+(e_x \# a)(e_y \# b) = \delta_{x,\, a \triangleright y}\,(e_x \# ab), \qquad
+  1_H = \sum_{x \in B} e_x \# 1,
+\]
+
+\[
+\Delta(e_z \# a) = \sum_{x \in B} (e_x \# a) \otimes (e_{x^{-1} z} \# (a \triangleleft x)), \qquad
+  \varepsilon(e_z \# a) = \delta_{z, 1},
+\]
+
+\[
+S(e_x \# a) = e_{(a^{-1} \triangleright x)^{-1}} \# (a \triangleleft x)^{-1}.
+\]
+
+\begin{proposition}\label{pro:3.1}
+For every matched pair $(B, A)$ of finite groups and every commutative ring
+$k$, the operations above make $H = k^B \bowtie k[A]$ into a Hopf algebra over $k$, free of rank
+$|B|\,|A|$, with involutive antipode $S \circ S = \mathrm{id}_H$. If $k$ is nontrivial and there
+exist $x \in B$ and $a \in A$ with $a \triangleleft x \ne a$, then $H$ is not cocommutative. As an
+associative $k$-algebra, $H$ decomposes over the $A$-orbits $\mathcal{O} \subseteq B$ as
+\[
+k^B \bowtie k[A] \cong \prod_{\mathcal{O} \in A \backslash B}
+  M_{|\mathcal{O}|}\left(k[\mathrm{Stab}_A(x_{\mathcal{O}})]\right).
+\]
+\end{proposition}
+
+\begin{proof}
+Associativity, coassociativity, counit axioms, and the bialgebra identity
+\[
+\Delta\bigl((e_{z_1} \# a_1)(e_{z_2} \# a_2)\bigr) = \Delta(e_{z_1} \# a_1)\,\Delta(e_{z_2} \# a_2)
+\]
+follow
+by direct substitution of the matched-pair cocycle identities: in the product of comultiplications,
+for each $x_1 \in B$ the unique surviving index is $x_2 = a_1^{-1} \triangleright x_1$, and
+$x_1^{-1} z_1 = (a_1 \triangleleft x_1) \triangleright (x_2^{-1} z_2)$ is equivalent to
+$z_1 = a_1 \triangleright z_2$ because
+\[
+x_1 \cdot \bigl((a_1 \triangleleft x_1) \triangleright (x_2^{-1} z_2)\bigr)
+= (a_1 \triangleright x_2)\,\bigl((a_1 \triangleleft x_1) \triangleright (x_2^{-1} z_2)\bigr)
+= a_1 \triangleright (x_2 x_2^{-1} z_2) = a_1 \triangleright z_2,
+\]
+while
+$(a_1 \triangleleft x_1)(a_2 \triangleleft x_2) = (a_1 a_2) \triangleleft x_1$. For the antipode,
+$(a^{-1} \triangleright x)^{-1} = (a \triangleleft x)^{-1} \triangleright (x^{-1} z)$ holds if and
+only if $z = 1$, leaving $\sum_{x \in B} e_{(a^{-1} \triangleright x)^{-1}} \# 1 = 1_H$ on the left
+and $\sum_{x \in B} e_x \# 1 = 1_H$ on the right. Applying $S$ twice, setting
+$y = (a^{-1} \triangleright x)^{-1}$ and $b = (a \triangleleft x)^{-1}$, we compute
+$b \triangleleft y = ((a \triangleleft x) \triangleleft (a^{-1} \triangleright x)^{-1})^{-1} = a^{-1}$
+and $(b^{-1} \triangleright y)^{-1} = x$, giving $S(S(e_x \# a)) = e_x \# a$. If
+$a \triangleleft x \ne a$, then comparing the coefficient of $(e_x \# a) \otimes (e_{x^{-1}} \# (a \triangleleft x))$
+in $\Delta(e_1 \# a)$ against the swapped tensor shows $\tau(\Delta(e_1 \# a)) \ne \Delta(e_1 \# a)$
+(when $x^2 \ne 1$, already on basis indices; in general if $a \triangleleft x \ne a$, the
+$(e_{x^{-1}}, e_x)$-component of $\Delta(e_1 \# a)$ has group factor $a \triangleleft x^{-1}$ on the
+right and $a$ on the left, which cannot equal $(a \triangleleft x) \otimes a$ in the first slot).
+Finally, choosing a basepoint $x_{\mathcal{O}}$ in each $A$-orbit and coset representatives
+$g_y \in A$ with $g_y \triangleright x_{\mathcal{O}} = y$, the map sending $e_y \# a$ to the matrix
+unit $E_{y, a^{-1} \triangleright y}(g_y^{-1} a g_{a^{-1} \triangleright y})$ yields the stated
+orbit-stabilizer algebra isomorphism.
+\end{proof}
+
+Now fix $m \ge 0$ and put $n = m + 2 \ge 2$. Inside $S_n = \mathrm{Perm}(\{0, \dots, m+1\})$, let
+$B = C_n \cong \mathbb{Z}/n\mathbb{Z}$ be the cyclic subgroup of regular translations
+$t_r(x) = x + r \pmod{n}$, and let $A = S_{n-1} = \mathrm{Perm}(\{0, \dots, m\})$ embedded as the
+point stabilizer $\{\sigma \in S_n : \sigma(m + 1) = m + 1\}$. Since every $\pi \in S_n$ splits
+uniquely as $\pi = t_r \sigma$ where $r = \pi(m + 1)$ and $\sigma = t_{-r} \pi \in A$, we have an
+exact factorization $S_n = C_n S_{n-1}$. Denote the resulting Kac-Takeuchi bicrossed product by
+
+\[
+\mathcal{H}_{k,n} = k^{\mathbb{Z}/n\mathbb{Z}} \bowtie k[S_{n-1}].
+\]
+
+\begin{corollary}\label{cor:3.2}
+For every $n = m + 2 \ge 2$ and every commutative ring $k$:
+\begin{enumerate}
+\item \emph{$\mathcal{H}_{k,n}$ is an involutive Hopf algebra free of rank $n!$ with associative $k$-algebra isomorphism}
+\[
+\mathcal{H}_{k,n} \cong k[S_{n-1}] \times M_{n-1}(k[S_{n-2}]).
+\]
+
+\item If $k$ is nontrivial and $n \ge 4$, then $\mathcal{H}_{k,n}$ is not cocommutative.
+\item \emph{When $k$ is a field of characteristic zero, $\mathcal{H}_{k,n} \cong k[S_n]$ as $k$-algebras for $n \in \{2, 3, 4\}$, whereas at $n = 5$:}
+\[
+\mathcal{H}_{k,5} \cong k[S_4] \times M_4(k[S_3]) \cong k \times k \times M_2(k) \times M_3(k) \times M_3(k) \times M_4(k) \times M_4(k) \times M_8(k).
+\]
+
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+Under the induced left action of $A = S_{n-1}$ on $\mathbb{Z}/n\mathbb{Z}$, the element
+$0$ (corresponding to $t_0 = \mathrm{id}$, which fixes $m + 1$) is fixed with stabilizer $S_{n-1}$,
+while the remaining $n - 1$ elements $\{1, \dots, n-1\}$ form a single transitive $S_{n-1}$-orbit
+with point stabilizer $S_{n-2}$; Proposition 3.1 gives (1). For $n \ge 4$ ($m \ge 2$), letting
+$a = (0\; 1) \in S_{n-1}$ and $x = 1 \in \mathbb{Z}/n\mathbb{Z}$, the right action satisfies
+$(a \triangleleft 1)(m) \ne a(m)$ because $t_1(m) = m + 1$ while $a t_1(0) = a(1) = 0 \ne 1$, giving
+$a \triangleleft 1 \ne a$ and hence non-cocommutativity. For (3), over any characteristic-zero field
+$k$, the symmetric group algebras for $r \le 4$ are split semisimple with explicit Wedderburn
+decompositions constructed via trace orthogonality
+$\sum_i d_i \chi_i(\sigma) = r!\,\delta_{\sigma,1}$:
+$k[S_1] \cong k$, $k[S_2] \cong k \times k$, $k[S_3] \cong k \times k \times M_2(k)$, and
+$k[S_4] \cong k \times k \times M_2(k) \times M_3(k) \times M_3(k)$ (using the trivial, sign,
+deleted-permutation, sign-twisted deleted-permutation, and Klein-four quotient $S_4 \to S_3$
+representations). Using $M_p(M_q(k)) \cong M_{pq}(k)$, we get:
+
+\begin{itemize}
+\item $n = 2$: $k[S_1] \times M_1(k[S_0]) \cong k \times k \cong k[S_2]$;
+\item $n = 3$: $k[S_2] \times M_2(k[S_1]) \cong k \times k \times M_2(k) \cong k[S_3]$;
+\item $n = 4$: $k[S_3] \times M_3(k[S_2]) \cong (k \times k \times M_2(k)) \times (M_3(k) \times M_3(k)) \cong k[S_4]$;
+\item $n = 5$: $k[S_4] \times M_4(k[S_3]) \cong \mathrm{MultiMatrix}_k(1, 1, 2, 3, 3, 4, 4, 8)$.\qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Mixed Schur-Weyl duality over any characteristic-zero field}
+
+To connect $\mathcal{H}_{k,n}$ to the genuine intertwiner algebra
+$\mathcal{F}_{k,n} = \mathrm{End}_{\mathrm{GL}(V)}(V^{\otimes (m+1)} \otimes_k V^*)$ without relying
+on external walled-Brauer packages~\cite{ref1}, we prove mixed Schur-Weyl duality directly for all
+$\dim_k V = d \ge m + 2$:
+
+\begin{proposition}[{Mixed Schur-Weyl isomorphism}]\label{pro:3.3}
+Let $k$ be a field of characteristic zero,
+$m \ge 0$, and $V$ a finite-dimensional $k$-vector space with $d = \dim_k V \ge m + 2$. Then
+\[
+\mathrm{End}_{\mathrm{GL}(V)}(V^{\otimes (m+1)} \otimes_k V^*)
+  \cong k[S_{m+1}] \times M_{m+1}(k[S_m]) \cong \mathcal{H}_{k, m+2}.
+\]
+\end{proposition}
+
+\begin{proof}
+Choosing a $k$-basis of $V$ and its dual basis of $V^*$ identifies
+$V^{\otimes (m+1)} \otimes_k V^* \cong (k^d)^{\otimes (m+1)} \otimes_k k^d$ with diagonal action
+$g^{\otimes (m+1)} \otimes (g^{-1})^{\mathsf{T}}$ for $g \in \mathrm{GL}_d(k)$. First, partial
+transposition in the last tensor factor gives a $k$-linear isomorphism
+
+\[
+\mathrm{End}_{\mathrm{GL}_d(k)}\left((k^d)^{\otimes (m+1)} \otimes_k k^d\right)
+  \cong \mathrm{End}_{\mathrm{GL}_d(k)}\left((k^d)^{\otimes (m+2)}\right).
+\]
+
+For classical Schur-Weyl on $(k^d)^{\otimes N}$ with $d \ge N$, every $\mathrm{GL}_d(k)$-intertwiner
+$T$ preserves multi-index weights (using invertible diagonal matrices in characteristic zero), so on
+the rainbow multi-index $I_0 = (0, 1, \dots, N-1)$ it expands as
+$T(e_{I_0}) = \sum_{\sigma \in S_N} c_\sigma e_{I_0 \circ \sigma}$. Subtracting the permutation
+operator $\sum_\sigma c_\sigma P_\sigma$, the difference $T'$ vanishes on $e_{I_0}$. For an
+arbitrary multi-index $J : \{0, \dots, N-1\} \to \{0, \dots, d-1\}$, we reach every multi-index from
+$I_0$ by composing permutation matrices in $\mathrm{GL}_d(k)$ with specialization along transvections
+$I + t E_{a,b}$ ($a \ne b$, polynomial identity over infinite $k$), proving $T' = 0$; since $d \ge N$,
+the vectors $e_{I_0 \circ \sigma}$ are linearly independent, so
+$\dim_k \mathrm{End}_{\mathrm{GL}_d(k)}((k^d)^{\otimes (m+2)}) = (m + 2)!$, and hence
+$\dim_k \mathcal{F}_{k, m+2} = (m + 2)!$.
+
+Now define a $k$-algebra homomorphism
+
+\[
+\Psi : k[S_{m+1}] \times M_{m+1}(k[S_m]) \to
+  \mathrm{End}_{\mathrm{GL}_d(k)}\left((k^d)^{\otimes (m+1)} \otimes_k k^d\right)
+\]
+
+as follows. Let $C_i$ ($0 \le i \le m$) be the contraction-coevaluation operator attaching slot $i$
+to the dual slot:
+$C_i(e_I \otimes e_a) = \delta_{I(i), a} \sum_{b=0}^{d-1} e_{I[i \mapsto b]} \otimes e_b$, and for
+$0 \le i, j \le m$ and $\pi \in S_m$ define the walled Brauer partial-contraction operator
+$E_{i,j}(\pi)$ contracting slot $j$ with the dual slot, re-expanding slot $i$ together with the dual
+slot as $\sum_{b=0}^{d-1} e_b \otimes e_b$, and permuting the remaining $m$ slots according to $\pi$
+(via the order-preserving bijections $\{0,\dots,m-1\} \to \{0,\dots,m\} \setminus \{j\}$ and
+$\{0,\dots,m\} \setminus \{i\}$). One verifies directly that each $E_{i,j}(\pi)$ commutes with
+$g^{\otimes (m+1)} \otimes (g^{-1})^{\mathsf{T}}$ and obeys the composition rule
+
+\[
+E_{i,j}(\pi) \circ E_{j',l}(\rho) = \begin{cases}
+  d\, E_{i,l}(\pi \rho) & \text{if } j = j', \\
+  E_{i,l}(\pi \circ \tau_{j, j'} \circ \rho) & \text{if } j \ne j',
+\end{cases}
+\]
+
+where $\tau_{j, j'} \in S_m$ is the explicit transition permutation matching the remaining $m$
+slots when $j \ne j'$. Let $M \in M_{m+1}(\mathbb{Q}[S_m])$ be the Gram matrix with diagonal
+entries $d \cdot 1$ and off-diagonal $(j, j')$-entries $\tau_{j, j'}$. Dividing by $d \ge m + 2$
+writes $\frac{1}{d} M = I + N$, where each row of $N$ has $\ell^1$-norm
+$\frac{m}{d} \le \frac{m}{m+2} < 1$. By the $\ell^\infty$ triangle inequality on the
+finite-dimensional $\mathbb{Q}$-vector space $\mathbb{Q}[S_m]^{m+1}$, $\ker(I + N) = 0$, so $M$ is
+invertible in $M_{m+1}(\mathbb{Q}[S_m])$ and therefore in $M_{m+1}(k[S_m])$ over every
+characteristic-zero field $k$. Right-multiplying by $M^{-1}$ yields an explicit $k$-algebra
+isomorphism from $M_{m+1}(k[S_m])$ onto the contraction ideal $J = \mathrm{span}_k\{E_{i,j}(\pi)\}$,
+producing a central idempotent $e_{\mathrm{tr}} = 1_J \in \mathcal{F}_{k, m+2}$. On the
+complementary traceless subspace $W_0 = \bigcap_{i=0}^m \ker(E_{i,i}(1))$, the ideal $J$ vanishes
+while $k[S_{m+1}]$ acts faithfully (as $d \ge m + 2$, the vector
+$e_{(0, 1, \dots, m)} \otimes e_{m+1} \in W_0$ has linearly independent $S_{m+1}$-orbit). Hence
+$(\sigma, X) \mapsto (1 - e_{\mathrm{tr}}) P_\sigma + \iota_J(X)$ defines an injective $k$-algebra
+homomorphism $k[S_{m+1}] \times M_{m+1}(k[S_m]) \hookrightarrow \mathcal{F}_{k, m+2}$, which is
+surjective by dimension count:
+
+\[
+(m + 1)! + (m + 1)^2 \cdot m! = (m + 1)!(m + 2) = (m + 2)!.
+\]
+
+Combining with Corollary 3.2(1) completes the proof, and together with Corollary 3.2(2)--(3) proves
+Theorem 1.1 and parts (1)--(2) of Theorem 1.3.
+\end{proof}
+
+\section{Group-Algebra Impossibility at $n = 5$ and Non-Solvability for $n \ge 6$}
+
+\subsection{Proof of Theorem 1.2 ($\mathcal{F}_{k,5} \not\cong k[G]$)}
+
+Suppose for contradiction that $\mathcal{F}_{k,5} \cong k[G]$ for some group $G$. Extending scalars
+to an algebraic closure $K = \overline{k}$ gives an isomorphism of $K$-algebras
+
+\[
+\Phi : \mathrm{MultiMatrix}_K(1, 1, 2, 3, 3, 4, 4, 8) \xrightarrow{\;\sim\;} K[G].
+\]
+
+Since $\dim_K K[G] = 120 < \infty$, $G$ is finite of order $|G| = 120$. The $K$-algebra characters
+$\mathrm{Alg}_K(K[G], K)$ correspond bijectively to group homomorphisms $G \to K^\times$, hence to
+homomorphisms $G_{\mathrm{ab}} = G / [G, G] \to K^\times$. Because $K$ is algebraically closed of
+characteristic zero, every finite abelian group $Q$ satisfies $|\mathrm{Hom}(Q, K^\times)| = |Q|$
+(as any character of a subgroup extends across a cyclic quotient of order $m$ in exactly $m$ ways,
+$X^m - 1$ having $m$ distinct roots in $K$). Counting characters on the left gives
+$|G / [G, G]| = |\{i : d_i = 1\}| = 2$, so $H = [G, G]$ is an index-$2$ normal subgroup of $G$ of
+order $|H| = 60$.
+
+Write $\rho_i : G \to \mathrm{GL}_{d_i}(K)$ ($0 \le i < 8$) for the composition of
+$\Phi^{-1} : K[G] \to \prod_i M_{d_i}(K)$ with the $i$-th matrix projection; each $\rho_i(K[G]) = M_{d_i}(K)$.
+We split on whether $G$ admits a normal Sylow $5$-subgroup.
+
+\textbf{Case 1: $G$ has a normal Sylow $5$-subgroup $P \trianglelefteq G$.} Then $|P| = 5$, so
+$P = \langle x \rangle$ is cyclic of prime order $5$ and normal in $G$. Consider the $8$-dimensional
+irreducible representation $\rho_7 : G \to \mathrm{GL}_8(K)$. Since $x^5 = 1$, the Lagrange
+projectors $E_\zeta = \frac{1}{5} \sum_{t=0}^4 \zeta^{-t} \rho_7(x)^t$ over $\zeta \in \mu_5(K)$
+decompose $K^8 = \bigoplus_{\zeta \in \mu_5(K)} W_\zeta$ into $\rho_7(x)$-eigenspaces of dimensions
+$r_\zeta = \dim_K W_\zeta$. Conjugation by $G$ defines a homomorphism
+$\alpha : G \to \mathrm{Aut}(P) \cong (\mathbb{Z}/5\mathbb{Z})^\times$, and for every $g \in G$,
+$g x g^{-1} = x^{\alpha(g)}$ implies $\rho_7(g) W_\zeta = W_{\zeta^{\alpha(g)}}$, so
+$r_{\zeta^{\alpha(g)}} = r_\zeta$. In particular, since $(\mathbb{Z}/5\mathbb{Z})^\times$ is abelian
+and $|G / [G, G]| = 2$, the image $\mathrm{im}(\alpha)$ has size $1$ or $2$, so $\mathrm{im}(\alpha) \subseteq \{\pm 1\}$;
+specifically, $H = [G, G] \subseteq \ker(\alpha)$ centralizes $x$, and fixing $t \in G \setminus H$
+we have $t x t^{-1} = x^{m_0}$ with $m_0 \in \{1, 4\} \pmod{5}$.
+
+Observe that $P \le H$ (since $x = (x^3)^2$ and $[G : H] = 2$ forces $x^2 \in H$). Let
+$R \subset H$ be a set of $12 = |H|/|P|$ coset representatives of $P$ in $H$. Because every
+$h = q x^j \in H$ satisfies $\rho_7(h) = \rho_7(q) \rho_7(x)^j$, on each eigenspace block
+$E_\eta M_8(K) E_\zeta$, the compressed operators $E_\eta \rho_7(h) E_\zeta$ vanish when
+$\eta \ne \zeta$ and lie in the $12$-dimensional span
+$B_\zeta = \mathrm{span}_K\{E_\zeta \rho_7(q) E_\zeta : q \in R\}$ when $\eta = \zeta$. Writing
+$G = H \sqcup H t$, the compressed operators $E_\eta \rho_7(h t) E_\zeta$ similarly vanish unless
+$\eta = \zeta^{m_0}$ and lie in $B_\eta \rho_7(t)$ (of dimension $\le 12$). Because
+$\rho_7(K[G]) = M_8(K)$, we obtain the sharp block dimension inequality
+
+\[
+r_\eta r_\zeta = \dim_K(E_\eta M_8(K) E_\zeta) \le
+  12\,\mathbf{1}_{\eta = \zeta} + 12\,\mathbf{1}_{\eta = \zeta^{m_0}}
+  \qquad \text{for all } \eta, \zeta \in \mu_5(K).
+\]
+
+For $\eta = \zeta$ this gives $r_\zeta^2 \le 24$, so $r_\zeta \le 4$ for all $\zeta \in \mu_5(K)$;
+for $\eta = \zeta = 1$, either $m_0 = 1$ or $1^4 = 1$, still giving $r_1 \le 4$. Even better, for
+any $\eta \ne \zeta$ with $\eta \ne \zeta^{m_0}$, we get $r_\eta r_\zeta = 0$---so at most \emph{two}
+roots $\zeta \in \mu_5(K)$ can have $r_\zeta > 0$, and if two distinct roots $\zeta_1, \zeta_2$ have
+$r_{\zeta_i} > 0$, then necessarily $\zeta_2 = \zeta_1^{m_0}$ with $m_0 = 4$ (so $\zeta_2 = \zeta_1^{-1} \ne \zeta_1$)
+and $r_{\zeta_1} = r_{\zeta_2}$. Since $\sum_{\zeta \in \mu_5(K)} r_\zeta = 8$ and no single
+$r_\zeta$ can be $8$ (as $r_\zeta \le 4$), the \emph{only} possibility is two conjugate roots
+$\zeta, \zeta^{-1} \ne 1$ with $r_\zeta = r_{\zeta^{-1}} = 4$. But then $\eta = \zeta$ has
+$\zeta \ne \zeta^{-1} = \zeta^{m_0}$, so the diagonal bound improves to
+$16 = r_\zeta^2 \le 12 + 0 = 12$, a contradiction.
+
+\textbf{Case 2: $G$ has no normal Sylow $5$-subgroup.} Then neither does $H$ (for if $Q$ were a normal
+Sylow $5$-subgroup of $H$, then $Q$ would be the \emph{unique} Sylow $5$-subgroup of $H$, hence
+characteristic in $H \trianglelefteq G$ and normal in $G$, being also a Sylow $5$-subgroup of $G$).
+We verify by an elementary self-contained Sylow argument that any group $H$ of order $60$ with no
+normal Sylow $5$-subgroup is simple (in fact $A_5$, though simplicity alone suffices): if
+$N \trianglelefteq H$ has $1 < |N| < 60$, then $n_5(H) = 6$ (as $n_5 \equiv 1 \pmod 5$ and
+$n_5 \mid 12$). If $5 \mid |N|$, then $|N| \in \{5, 10, 15, 20, 30\}$; for
+$|N| \in \{5, 10, 15, 20\}$, $n_5(N) = 1$ makes the unique Sylow $5$-subgroup of $N$ normal in $H$,
+contradiction; for $|N| = 30$, every group of order $30$ has a normal Sylow $5$-subgroup (since if
+$n_5(N) = 6$ then $N$ has $24$ elements of order $5$, forcing $n_3(N) = 1$ and leaving a normal
+subgroup $Q_3$ of order $3$ with $|N/Q_3| = 10$, whose normal Sylow $5$-subgroup pulls back to a
+subgroup of order $15$ containing a unique and hence normal Sylow $5$-subgroup of $N$), again a
+contradiction. If $5 \nmid |N|$, then $|N| \in \{2, 3, 4, 6, 12\}$ and $|H/N| \in \{30, 20, 15, 10, 5\}$
+has a normal Sylow $5$-subgroup whose preimage $M \trianglelefteq H$ has $|M| = 5|N| < 60$ unless
+$|N| = 12$; for $|N| = 12$, $n_5(H) = 6$ forces a Sylow $2$-subgroup or $3$-subgroup check: if
+$|N| = 12$, then either $n_3(N) = 1$ (giving a characteristic subgroup of order $3$ in $N$, normal
+in $H$, already ruled out) or $n_2(N) = 1$ (giving a normal subgroup $V$ of order $4$ in $H$,
+already ruled out). Hence $H$ is simple of order $60$.
+
+Now examine the $2$-dimensional irreducible representation $\rho_2 : G \to \mathrm{GL}_2(K)$ and its
+restriction to the simple group $H$. Put $N_2 = \ker(\rho_2|_H) \trianglelefteq H$, so $N_2 = H$ or
+$N_2 = \{1\}$:
+
+\begin{itemize}
+\item If $N_2 = H$, then $\rho_2$ factors through the cyclic group $G / H$ of order $2$, so $\rho_2(G)$ is abelian, contradicting that $\rho_2(K[G]) = M_2(K)$ is non-commutative.
+\item If $N_2 = \{1\}$, then $\rho_2|_H : H \hookrightarrow \mathrm{GL}_2(K)$ is injective, and since $H = [H, H]$ (as $H$ is non-abelian simple), $\det(\rho_2(h)) = 1$ for all $h \in H$, so $\rho_2(H) \le \mathrm{SL}_2(K)$. By Sylow's theorem, $H$ contains an element $u$ of order $2$; its image $U = \rho_2(u) \in \mathrm{SL}_2(K)$ satisfies $U^2 = I_2$, $\det(U) = 1$, and $U \ne I_2$. By the $2 \times 2$ Cayley-Hamilton identity $U^2 - \mathrm{Tr}(U) U + \det(U) I_2 = 0$, we have $\mathrm{Tr}(U) U = 2 I_2$; hence $\mathrm{Tr}(U) \ne 0$ and $U = \frac{2}{\mathrm{Tr}(U)} I_2$ is scalar, forcing $U = -I_2$ (as $U^2 = I_2$ and $U \ne I_2$). Thus $u$ is central in $H$ ($\rho_2$ being injective), so $1 < \langle u \rangle \le Z(H) \trianglelefteq H$, contradicting simplicity of $H$ of order $60$.
+\end{itemize}
+
+Both cases yield a contradiction, proving Theorem 1.2.\qed
+
+\subsection{Proof of Theorem 1.3(3) ($n \ge 6$)}
+
+Let $n = m + 2 \ge 6$ and suppose $\mathcal{F}_{k,n} \cong k[G]$. Passing to $K = \overline{k}$ via
+Proposition 3.3 and Corollary 3.2(1) gives
+
+\[
+K[S_{n-1}] \times M_{n-1}(K[S_{n-2}]) \cong K[G].
+\]
+
+First, comparing dimensions yields $|G| = n!$. Next, a $K$-algebra homomorphism from a product
+$A_1 \times A_2$ to a field $K$ factors through either $A_1$ or $A_2$ (sending $(1,0)$ to $1$ or $0$).
+No matrix algebra $M_{n-1}(R)$ with $n - 1 \ge 5 \ge 2$ admits a ring homomorphism to $K$ (since
+$E_{0,0} = E_{0,1} E_{1,0}$ and $E_{1,0} E_{0,1} = E_{1,1}$ have vanishing product in commutative
+$K$, forcing $1 = \sum_i E_{i,i} \mapsto 0$), whereas characters of $K[S_{n-1}]$ correspond to
+homomorphisms $S_{n-1} \to K^\times$; as $n - 1 \ge 5 \ge 2$ and all transpositions in $S_{n-1}$
+are conjugate of order $2$, there are exactly two such characters (trivial and sign). Thus
+$|G / [G, G]| = |\mathrm{Alg}_K(K[G], K)| = 2$, so $H = [G, G]$ has index $2$ and order $n!/2 \ge 360$.
+
+Suppose for contradiction that $G$ is solvable. Then $H$ is solvable and nontrivial, so its
+commutator subgroup $[H, H]$ is a proper normal subgroup of $H$; the quotient $Q = H / [H, H]$ is a
+nontrivial finite abelian group of order $q = |Q| \ge 2$. Each of the $q$ distinct characters
+$\psi : H \to K^\times$ gives a $1$-dimensional $K[H]$-module, inducing a $2$-dimensional
+$K[G]$-module $\mathrm{Ind}_H^G(K_\psi) = K[G] \otimes_{K[H]} K_\psi$, hence a group homomorphism
+$\sigma_\psi : G \to \mathrm{GL}_2(K)$ which upon fixing $t \in G \setminus H$ takes the diagonal
+form $\sigma_\psi(h) = \mathrm{diag}(\psi(h), \psi(t^{-1} h t))$ for $h \in H$, and extends to a
+$K$-algebra homomorphism $\widetilde{\sigma}_\psi : K[G] \to M_2(K)$. Extending via $\Phi$, inspect
+how $\widetilde{\sigma}_\psi$ restricts to the central idempotent $e = (0, 1)$ of
+$K[S_{n-1}] \times M_{n-1}(K[S_{n-2}])$: the projection $\widetilde{\sigma}_\psi(e) \in M_2(K)$ has
+image of dimension $\le 2$, while any nonzero ring homomorphism from $M_{n-1}(R)$ into
+$\mathrm{End}_K(U)$ makes $U \cong U_0^{\oplus (n-1)}$ have dimension divisible by $n - 1 \ge 5 > 2$;
+therefore $\widetilde{\sigma}_\psi(e) = 0$, so every $\widetilde{\sigma}_\psi$ factors through the
+first factor $K[S_{n-1}]$ alone. Consequently, letting $I = \ker(\mathrm{proj}_1 : K[G] \to K[S_{n-1}])$,
+every $\widetilde{\sigma}_\psi$ vanishes on $I$. For a character $\psi \ne \mathbf{1}_H$, if
+$\psi(t^{-1} h t) = \psi(h)$ for all $h \in H$, then $\sigma_\psi(G)$ is abelian (as $t^2 \in H$
+acts by a scalar and $t$ commutes with $\sigma_\psi(H)$), splitting $\mathrm{Ind}_H^G(K_\psi)$ into
+two $1$-dimensional $G$-characters extending $\psi$, contradicting that the only $G$-characters are
+the two extensions of $\mathbf{1}_H$. Thus $\psi^t \ne \psi$ for every $\psi \ne \mathbf{1}_H$,
+making $\widetilde{\sigma}_\psi : K[G] \to M_2(K)$ irreducible and hence surjective, with distinct
+unordered pairs $\{\psi, \psi^t\}$ giving pairwise inequivalent $2$-dimensional irreducibles of
+$K[S_{n-1}]$. Yet for $n - 1 \ge 5$, \emph{every} $2$-dimensional representation of $S_{n-1}$ over $K$
+is abelian (i.e. has $A_{n-1}$ in its kernel): for any homomorphism $\tau : S_{n-1} \to \mathrm{GL}_2(K)$ with $n - 1 \ge 5$,
+the transposition $s = (3\; 4)$ commutes with both $(0\; 1)$ and $(0\; 2)$: if $\tau(s)$ is scalar
+then all conjugate transpositions map to the same scalar $\pm I_2$ and $\tau(S_{n-1})$ is abelian,
+while if $\tau(s)$ is non-scalar, from $\tau(s)^2 = I_2$ in characteristic zero it is diagonalizable
+with distinct eigenvalues $(+1, -1)$, so $\tau((0\; 1))$ and $\tau((0\; 2))$ are simultaneously
+diagonal in an eigenbasis of $\tau(s)$ and therefore commute, yielding
+$\tau((0\; 1\; 2)) = (\tau((0\; 1))\tau((0\; 2)))^2 = I_2$ and $A_{n-1} \le \ker(\tau)$ (as the
+conjugacy class of $3$-cycles generates $A_{n-1}$). Hence $K[S_{n-1}]$ has \emph{no} surjective $K$-algebra map to $M_2(K)$ for
+$n - 1 \ge 5$, contradicting the existence of $\psi \ne \mathbf{1}_H$ (as $q \ge 2$). Therefore $G$
+is not solvable.\qed
+
+\section{Generic Blob and Temperley-Lieb Intertwiner Algebras}
+
+\subsection{$\mathrm{SL}_2$-Clebsch-Gordan theory and Wedderburn decompositions}
+
+Let $k$ be a field of characteristic zero and $\dim_k V = 2$. Choosing a basis identifies $V \cong k^2$
+and $\mathrm{SL}(V) \cong \mathrm{SL}_2(k)$. We realize $\mathrm{Sym}^m(k^2)$ explicitly as
+$k^{m+1}$ via the Hamming-weight projection sending $e_{s_1} \otimes \dots \otimes e_{s_m}$
+($s_t \in \{0, 1\}$) to the standard basis vector at weight $w = |\{t : s_t = 0\}| \in \{0, \dots, m\}$,
+with $\mathrm{SL}_2(k)$-equivariant averaging section
+$w \mapsto \binom{m}{w}^{-1} \sum_{|s|=w} e_{s_1} \otimes \dots \otimes e_{s_m}$ (identifying the
+quotient $\mathrm{Sym}^m(V) = V^{\otimes m} / \mathrm{SymmetricPowerKernel}(k, V, m)$ with $k^{m+1}$).
+
+Using diagonal tori $\mathrm{diag}(t, t^{-1})$ (in characteristic zero) and upper/lower unipotent
+matrices $\bigl(\begin{smallmatrix} 1 & 1 \\ 0 & 1 \end{smallmatrix}\bigr)$,
+$\bigl(\begin{smallmatrix} 1 & 0 \\ 1 & 1 \end{smallmatrix}\bigr) \in \mathrm{SL}_2(k)$, Schur's
+lemma holds over $k$ itself:
+$\mathrm{Hom}_{\mathrm{SL}_2(k)}(\mathrm{Sym}^a(k^2), \mathrm{Sym}^b(k^2))$ is $k \cdot \mathrm{id}$
+for $a = b$ and $0$ for $a \ne b$. Consequently, for any isotypic direct sum
+$W \cong \bigoplus_{j=0}^{r-1} \mathrm{Sym}^{a_j}(k^2)^{\oplus d_j}$ with pairwise distinct weights
+$a_0, \dots, a_{r-1}$, we have $\mathrm{End}_{\mathrm{SL}_2(k)}(W) \cong \prod_{j=0}^{r-1} M_{d_j}(k)$.
+
+Next, for every $m \ge 1$ we construct the explicit $\mathrm{SL}_2(k)$-equivariant Clebsch-Gordan
+splitting
+
+\[
+\mathrm{Sym}^m(k^2) \otimes_k k^2 \cong \mathrm{Sym}^{m+1}(k^2) \oplus \mathrm{Sym}^{m-1}(k^2)
+\]
+
+via the symmetrization projection and the symplectic determinant contraction
+$e_0 \otimes e_1 - e_1 \otimes e_0$ (invariant under $\det g = 1$). By induction on $n$, this yields
+the two exact isotypic decompositions:
+
+\[
+(k^2)^{\otimes n} \cong \bigoplus_{j=0}^{\lfloor n/2 \rfloor}
+  \mathrm{Sym}^{n - 2j}(k^2)^{\oplus b_{n,j}}, \qquad
+  b_{n,j} = \binom{n}{j} - \binom{n}{j-1},
+\]
+
+since $b_{n,j} + b_{n,j-1} = b_{n+1,j}$ (Pascal's recursion with the boundary reflection
+$b_{n, n/2} = b_{n+1, n/2}$ for even $n$); and, tensoring once more with $\mathrm{Sym}^n(k^2)$ and
+applying iterated Clebsch-Gordan $\mathrm{Sym}^{n-2j}(k^2) \otimes_k \mathrm{Sym}^n(k^2)
+\cong \bigoplus_{t=0}^{n-2j} \mathrm{Sym}^{2n - 2j - 2t}(k^2)$,
+
+\[
+(k^2)^{\otimes n} \otimes_k \mathrm{Sym}^n(k^2) \cong \bigoplus_{j=0}^n
+  \mathrm{Sym}^{2n - 2j}(k^2)^{\oplus \binom{n}{j}},
+\]
+
+since the telescoping sum $\sum_{s=0}^{\min(j, n-j)} b_{n, s} = \binom{n}{j}$ (for $j \le n/2$,
+$\sum_{s=0}^j (\binom{n}{s} - \binom{n}{s-1}) = \binom{n}{j}$, and for $j > n/2$,
+$\sum_{s=0}^{n-j} b_{n,s} = \binom{n}{n-j} = \binom{n}{j}$). Hence
+
+\[
+\mathrm{TL}_k(n) \cong \prod_{j=0}^{\lfloor n/2 \rfloor} M_{b_{n,j}}(k), \qquad
+  \mathrm{Blob}_k(n) \cong \prod_{j=0}^n M_{\binom{n}{j}}(k),
+\]
+
+with dimensions $\sum_j b_{n,j}^2 = C_n$ and $\sum_{j=0}^n \binom{n}{j}^2 = \binom{2n}{n}$
+(matching Vandermonde's identity and the module dimension $\dim_k((k^2)^{\otimes n}) = 2^n$).
+
+\subsection{Proof of Theorem 1.4 (blob fusion rings and the three sporadic $n = 4$ rings)}
+
+In any fusion ring $F = (N, \mathbf{1}, (\cdot)^*)$, associativity at the unit index yields
+Frobenius reciprocity
+
+\[
+N_{i,j}^l = N_{i^*, l}^j = N_{l, j^*}^i = N_{j^*, i^*}^{l^*}.
+\]
+
+If $F$ is dimension-preserving for $d$ and $d_u = 1$, then for every $i$, $\sum_l N_{u,i}^l d_l = d_i$
+together with $N_{u^*, u}^{\mathbf{1}} = 1$ implies that left (and right) multiplication by $u$ is a
+dimension-preserving permutation of $\{0, \dots, r-1\}$, and hence by Frobenius reciprocity
+$N_{i,j}^u \le 1$ whenever $d_u = 1$ (indeed $N_{i,j}^u = 1$ if and only if $j$ is the unique
+index with $N_{i^*, u}^j = 1$, forcing $d_i = d_j$).
+
+Now set $d_j = \binom{n}{j}$ ($0 \le j \le n$).
+
+\begin{itemize}
+\item \textbf{Small cases $n \in \{0, 1, 2\}$.} The dimension vectors $[1]$, $[1, 1]$, $[1, 2, 1]$ admit the representation rings (and group-algebra Hopf structures) of $\{1\}$, $C_2$, and $S_3$.
+\item \textbf{Elimination of $n = 3$ and all $n \ge 5$.} For $n \ge 3$, the only $1$-dimensional indices are $0$ and $n$, with $\{0, n\} = \{\mathbf{1}, e\}$ and $e^2 = \mathbf{1}$. Consider $j = 1$ ($d_1 = n$). Its dual $1^*$ lies in $\{1, n-1\}$, and $N_{1, 1^*}^{\mathbf{1}} = 1$ while $N_{1, 1^*}^e \in \{0, 1\}$. Thus
+\[
+\sum_{l=1}^{n-1} N_{1, 1^*}^l \binom{n}{l} = n^2 - 1 - \varepsilon, \qquad \varepsilon \in \{0, 1\}.
+\]
+ - For $n = 3$ ($[1, 3, 3, 1]$): every intermediate $\binom{3}{l} = 3$ is divisible by $3$, whereas $n^2 - 1 - \varepsilon \in \{7, 8\}$ is not divisible by $3$, contradiction. - For $n = 5$ ($[1, 5, 10, 10, 5, 1]$): every intermediate $\binom{5}{l} \in \{5, 10\}$ is divisible by $5$, whereas $25 - 1 - \varepsilon \in \{23, 24\}$ is not divisible by $5$, contradiction. - For $n \ge 6$: every index $2 \le l \le n - 2$ satisfies $\binom{n}{l} \ge \binom{n}{2} = \frac{n(n-1)}{2}$, while $n^2 - 1 - \varepsilon = 2\binom{n}{2} + (n - 1 - \varepsilon)$ leaves strictly positive remainder $n - 1 - \varepsilon \in \{n - 2, n - 1\} \subset [1, n - 1]$. In particular, $c_{\mathrm{mid}} := \sum_{2 \le l \le n-2} N_{1,1^*}^l \le 2$; if $c_{\mathrm{mid}} = 2$, then subtracting at least $2\binom{n}{2}$ leaves a nonnegative integer at most $n - 1 - \varepsilon < n$ that must equal $n(N_{1,1^*}^1 + N_{1,1^*}^{n-1})$ and therefore vanishes, forcing every contributing $l$ to lie in $\{2, n - 2\}$ and contradicting $n - 1 - \varepsilon \ge 1$. Thus $c_{\mathrm{mid}} \in \{0, 1\}$. Reducing $n^2 - 1 - \varepsilon - c_2 \binom{n}{2} - c_3 \binom{n}{l} \equiv 0 \pmod{n}$: for $c_2 = 0$, $n \nmid (n^2 - 1 - \varepsilon)$ (since $n \ge 6 > 2$); for $c_2 = 1$, $n^2 - 1 - \varepsilon - \frac{n(n-1)}{2} = \frac{n(n+1)}{2} - 1 - \varepsilon$ is congruent modulo $n$ to $-1 - \varepsilon$ (if $n$ odd) or $\frac{n}{2} - 1 - \varepsilon$ (if $n$ even), neither $0 \pmod n$ since $n \ge 6$ ($\frac{n}{2} \ge 3 > 2$); and for a single term with $3 \le l \le n - 3$, we have $\binom{n}{l} \ge \binom{n}{3} = \frac{n(n-1)(n-2)}{6} > n^2 - 1$ for all $n \ge 9$ (since $(n - 1)(n - 2) - 6n = (n - 9)n + 2 > 0$ for $n \ge 9$), while at $n = 8$ we have $\binom{8}{3} = 56$ and $\binom{8}{4} = 70 > 63$ (leaving $63 - 56 = 7$ or $62 - 56 = 6$, neither divisible by $8$), while $n = 6$ ($[1, 6, 15, 20, 15, 6, 1]$: $35$ or $34$ cannot be written as $6a + 15b + 20c$, checking $c \in \{0, 1\}$ and $b \in \{0, 1, 2\}$) and $n = 7$ ($[1, 7, 21, 35, 35, 21, 7, 1]$: $7$ divides every intermediate $\binom{7}{l}$ but $7 \nmid 48, 47$) both fail. Hence no dimension-preserving fusion ring exists for $n = 3$ or $n \ge 5$.
+\item \textbf{Exact classification at $n = 4$ ($[1, 4, 6, 4, 1]$).} Fix $\mathbf{1} = 0$, so $e = 4$ with $e^2 = 0$ and $2^* = 2$ (the unique index of dimension $6$), while $e \cdot 2 = 2 = 2 \cdot e$. First, $e$ must also fix $1$ and $3$: if instead $e \cdot 1 = 3$, then $N_{1, 1^*}^4 = N_{1^*, 4}^{1^*} = 0$, leaving $4a + 6b = 15$ (impossible mod $2$). Thus $e \cdot j = j = j \cdot e$ for every $j \in \{1, 2, 3\}$, forcing $N_{j, j^*}^0 = N_{j, j^*}^4 = 1$ and $N_{1, 3}^0 = N_{1, 3}^4 = 0$ if $1^* = 1$, or $N_{1, 1}^0 = N_{1, 1}^4 = 0$ and $N_{1, 3}^0 = N_{1, 3}^4 = 1$ if $1^* = 3$. - For $j \in \{1, 3\}$, the product $j \cdot 2$ has dimension $24$ and avoids $0$ and $4$ (as $d_j = 4 \ne 6 = d_2$), so $4(N_{j,2}^1 + N_{j,2}^3) + 6 N_{j,2}^2 = 24$, giving $N_{2,2}^j = N_{j^*, 2}^2 \in \{0, 2, 4\}$. Substituting into $4(N_{2,2}^1 + N_{2,2}^3) + 6 N_{2,2}^2 = 36 - 2 = 34$ uniquely forces $N_{2,2} = [1, 2, 3, 2, 1]$, and hence $N_{j,2}^2 = 2$ and $N_{j,2}^1 + N_{j,2}^3 = 3$ for $j \in \{1, 3\}$. - In the self-dual case ($1^* = 1$, $3^* = 3$), $N_{1,1}^0 = N_{1,1}^4 = 1$ gives $4(N_{1,1}^1 + N_{1,1}^3) + 6 N_{1,1}^2 = 14$, forcing $N_{1,1}^2 = 1 = N_{1,2}^1$ and $N_{1,2} = [0, 1, 2, 2, 0]$, and symmetrically $N_{3,3}^2 = 1$ and $N_{3,2} = [0, 2, 2, 1, 0]$. Then $N_{1,3}^2 = N_{1,2}^3 = 2$ and $N_{1,3}^0 = N_{1,3}^4 = 0$, leaving $N_{1,3}^1 + N_{1,3}^3 = 1$ and yielding the exact two self-dual commutative fusion rings $\mathcal{B}_4^{(0)}$ ($N_{1,1} = [1, 2, 1, 0, 1]$, $N_{1,3} = [0, 0, 2, 1, 0]$, $N_{3,3} = [1, 1, 1, 1, 1]$) and $\mathcal{B}_4^{(1)}$ ($N_{1,1} = [1, 1, 1, 1, 1]$, $N_{1,3} = [0, 1, 2, 0, 0]$, $N_{3,3} = [1, 0, 1, 2, 1]$, related to $\mathcal{B}_4^{(0)}$ by exchanging $1$ and $3$). - In the non-self-dual case ($1^* = 3$, $3^* = 1$), $N_{1,3}^0 = N_{1,3}^4 = 1$ gives $4(N_{1,3}^1 + N_{1,3}^3) + 6 N_{1,3}^2 = 14$, so $N_{1,3}^2 = 1$ and $N_{1,3}^1 + N_{1,3}^3 = 2$, while $N_{1,1}^0 = N_{1,1}^4 = 0$ gives $4(N_{1,1}^1 + N_{1,1}^3) + 6 N_{1,1}^2 = 16$, so $N_{1,1}^2 = 2$ and $N_{1,1}^1 + N_{1,1}^3 = 1$. Frobenius reciprocity and associativity of $(1 \cdot 1) \cdot 3 = 1 \cdot (1 \cdot 3)$ uniquely force the third commutative fusion ring $\mathcal{B}_4^{(2)}$: $N_{1,1} = [0, 1, 2, 0, 0]$, $N_{1,3} = [1, 1, 1, 1, 1]$, $N_{3,3} = [0, 0, 2, 1, 0]$, $N_{1,2} = [0, 1, 2, 2, 0]$, and $N_{3,2} = [0, 2, 2, 1, 0]$. This completes the proof of Theorem 1.4.\qed
+\end{itemize}
+
+\subsection{Proof of Theorem 1.5 ($\mathrm{Blob}_k(4)$ admits no Hopf structure)}
+
+Suppose $\mathrm{Blob}_k(4)$ admitted a Hopf algebra structure over $k$. Via
+$\mathrm{Blob}_k(4) \cong \mathrm{MultiMatrix}_k(1, 4, 6, 4, 1)$ and base change to $K = \overline{k}$,
+$\mathrm{MultiMatrix}_K(1, 4, 6, 4, 1)$ carries a Hopf algebra structure over $K$. By swapping blocks
+$0$ and $4$ if necessary, we may assume $\mathbf{1} = 0$ and $e = 4$. By Theorem 1.4, the induced
+fusion ring $F$ is one of the three rings $\mathcal{B}_4^{(0)}, \mathcal{B}_4^{(1)}, \mathcal{B}_4^{(2)}$.
+In all three rings, $N_{i, 4}^i = 1 = N_{4, j}^j$ for every $i, j \in \{1, 2, 3\}$, so Theorem 2.3
+applies to every pair $(i, j) \in \{1, 2, 3\}^2$: the vector $N_{i,j}$ must admit a subvector
+$0 \le c_l \le N_{i,j}^l$ with $\sum_{l=0}^4 c_l d_l = \frac{1}{2} d_i d_j$. Take $(i, j) = (1, 3)$
+for $\mathcal{B}_4^{(0)}$ and $\mathcal{B}_4^{(1)}$, where $N_{1,3}$ is $[0, 0, 2, 1, 0]$ or $[0, 1, 2, 0, 0]$ and $\frac{1}{2} d_1 d_3 = 8$: the subset sums of $\{6, 6, 4\}$ are
+$\{0, 4, 6, 10, 12, 16\}$, none of which equals $8$. Take $(i, j) = (1, 1)$ for $\mathcal{B}_4^{(2)}$,
+where $N_{1,1} = [0, 1, 2, 0, 0]$ and $\frac{1}{2} d_1^2 = 8$: again the subset sums of $\{4, 6, 6\}$
+are $\{0, 4, 6, 10, 12, 16\}$, none of which equals $8$. This eliminates all three fusion rings and
+proves Theorem 1.5 (combining with Theorem 1.4 and Proposition 2.1 for $n = 3$ and $n \ge 5$, and
+with $k, k[C_2], k[S_3]$ for $n \le 2$).\qed
+
+\subsection{Proof of Theorem 1.6 (generic Temperley-Lieb $\mathrm{TL}_k(n)$)}
+
+For $n = 0, 1, 2$, the ballot vectors are $[1]$, $[1]$, $[1, 1]$, giving $\mathrm{TL}_k(0) \cong k$,
+$\mathrm{TL}_k(1) \cong k$, and $\mathrm{TL}_k(2) \cong k \times k \cong k[C_2]$, all Hopf algebras.
+Suppose $n \ge 3$ and $F$ is a dimension-preserving fusion ring for $b_{n,j} = \binom{n}{j} - \binom{n}{j-1}$
+($0 \le j \le \lfloor n/2 \rfloor$). For $n = 3$ ($[1, 2]$), $b_{3,1}^2 = 4$ gives $1 + 2 c_1 = 4$,
+impossible mod $2$; for $n = 4$ ($[1, 3, 2]$), $b_{4,2}^2 = 4$ gives $1 + 3 c_1 + 2 c_2 = 4$, so
+$c_1 = 1, c_2 = 0$, i.e. $N_{2,2} = [1, 1, 0]$, whence $N_{1,2}^2 = N_{2,2}^1 = 1$, leaving
+$N_{1,2} = [0, c, 1]$ with $3c + 2 = 6$, impossible; for $n = 5$ ($[1, 4, 5]$), $b_{5,1}^2 = 16$
+gives $1 + 4 c_1 + 5 c_2 = 16$, so $N_{1,1} = [1, 0, 3]$, whence $N_{1,2}^1 = 3$, and
+$4 \cdot 3 = 12$ leaves $20 - 12 = 8$ not divisible by $5$; for $n = 6$ ($[1, 5, 9, 5]$), with
+$1^* \in \{1, 3\}$ and $2^* = 2$, $N_{1,1^*} = [1, a, b, c]$ has $5(a + c) + 9b = 24$,
+forcing $b = 1$ and $a + c = 3$ (as $b \in \{0, 2\}$ leaves $24$ or $6$, neither divisible by $5$);
+by Frobenius reciprocity $N_{1,2}^1 = N_{1^*, 1}^2 = 1$ and $N_{1,2}^3 = N_{3^*, 1}^2 = 1$
+(since $N_{3, 3^*}^2 = 1$ by the same calculation for $3 \cdot 3^*$), leaving
+$9 N_{1,2}^2 = 45 - 5(1 + 1) = 35$, not divisible by $9$. The remaining small degrees
+$n \in \{7, 8, 9, 10, 11\}$ follow by direct linear Diophantine inspection of $1 \cdot 1$,
+$1 \cdot 2$, and $1 \cdot 5$ (for $n = 8$, $133$ is odd whereas $b_{8,2..4} = (20, 28, 14)$ are
+even; for $n = 10$, $b_{10} = [1, 9, 35, 75, 90, 42]$ gives $N_{1,1} = [1, 5, 1, 0, 0, 0]$, whose
+only solutions on $1 \cdot 2$ for $306 = 35 c_2 + 75 c_3 + 90 c_4 + 42 c_5$ force $c_5 = 3$, and
+then $1 \cdot 5$ fails since $9 \cdot 42 - 3 \cdot 35 = 273 \notin 75\mathbb{N} + 90\mathbb{N} + 42\mathbb{N}$).
+
+For all $n \ge 12$, we have $b_{n,0} = 1$, $b_{n,1} = n - 1$, $b_{n,2} = \frac{n(n-3)}{2}$,
+$b_{n,3} = \frac{n(n-1)(n-5)}{6}$, and the strict lower bound $b_{n,j} > (n - 1)^2$ for every
+$3 \le j \le \lfloor n/2 \rfloor$ (since $b_{n,3} - (n - 1)^2 = \frac{(n - 1)(n^2 - 11n + 6)}{6} > 0$,
+$b_{n,j}$ is nondecreasing up to the row peak and nonincreasing thereafter, and at the right
+endpoint $b_{n, \lfloor n/2 \rfloor} \ge C_6 = 132 > 121$ with $C_{m+1} = \frac{2(2m+1)}{m+2} C_m$
+exceeding $(2m + 2)^2$ for all $m \ge 6$). In particular $b_{n,j} > n - 1$ for all $j \ge 2$,
+forcing $1^* = 1$ and $2^* = 2$, and only indices $0, 1, 2$ can appear in $1 \cdot 1$:
+
+\[
+1 + (n - 1) N_{1,1}^1 + \frac{n(n-3)}{2} N_{1,1}^2 = (n - 1)^2.
+\]
+
+Since $3 \cdot \frac{n(n-3)}{2} - n(n - 2) = \frac{n(n - 5)}{2} > 0$, we have
+$N_{1,1}^2 \in \{0, 1, 2\}$:
+
+\begin{itemize}
+\item $N_{1,1}^2 = 0$: $(n - 1) N_{1,1}^1 = n(n - 2) = (n - 1)^2 - 1$, impossible since $n - 1 \ge 11$.
+\item $N_{1,1}^2 = 2$: $(n - 1) N_{1,1}^1 = n(n - 2) - n(n - 3) = n$, impossible since $n - 1 \nmid n$.
+\item $N_{1,1}^2 = 1$: $(n - 1) N_{1,1}^1 = n(n - 2) - \frac{n(n - 3)}{2} = \frac{n(n - 1)}{2}$, forcing $n = 2m$ to be even and $N_{1,1}^1 = m$, together with $N_{1,2}^1 = N_{1,1}^2 = 1$ (and $N_{1,2}^0 = 0$ as $b_{n,1} \ne b_{n,2}$). The four even degrees $n \in \{12, 14, 16, 18\}$ all fail: for $n = 12$ ($583 = 11 \cdot 53$, with $11 \mid b_{12,j}$ for $3 \le j \le 6$ and $b_{12,2} = 54$), every solution has $N_{1,2}^3 \in \{1, 2\}$, forcing $11 \cdot b_{12,3} - 54 N_{1,2}^3$ to be a multiple of $11$, contradiction; and for $n \in \{14, 16, 18\}$, $(n - 1)(b_{n,2} - 1) \in \{988, 1545, 2278\}$ does not lie in $\sum_{j=2}^{n/2} b_{n,j}\mathbb{N}$ (for $n = 16$, $1545$ is odd while all contributing $b_{16,j} \in \{104, 440, 1260, 1430\}$ are even; for $n = 18$, $2278 \equiv 1 \pmod 3$ while all contributing $b_{18,j} \in \{135, 663, 2244\}$ are divisible by $3$; for $n = 14$, reduction mod $13$ forces $N_{1,2}^2 \in \{0, 13\}$ with $13 \cdot 77 = 1001 > 988$ and $988 / 13 = 76 \notin 21\mathbb{N} + 49\mathbb{N} + 33\mathbb{N}$). Finally, for every even $n = 2m \ge 20$ ($m \ge 10$), every $4 \le j \le m$ satisfies $b_{n,j} > (n - 1) b_{n,2} = \frac{n(n - 1)(n - 3)}{2}$ (as $b_{n,4} = \frac{n(n - 1)(n - 2)(n - 7)}{24}$ has $(n - 2)(n - 7) - 12(n - 3) = n^2 - 21n + 50 > 0$ for $n \ge 19$, and $b_{2m, m} = C_m > m(2m - 1)(2m - 3)$ for all $m \ge 9$, starting from $C_9 = 4862 > 2295$). Thus $1 \cdot 2$ reduces to
+\[
+(2m - 1) + m(2m - 3) N_{1,2}^2 + \frac{m(2m - 1)(2m - 5)}{3} N_{1,2}^3 = (2m - 1) m (2m - 3).
+\]
+ Multiplying by $3$ gives $3(2m - 1) \equiv 0 \pmod{m}$, hence $m \mid 3$, contradicting $m \ge 10$.
+\end{itemize}
+
+Together with Proposition 2.1, this proves Theorem 1.6 for all $n \ge 0$.\qed
+
+\section{Weak Hopf Algebras and Universal Multiplicity-One Rigidity}
+
+\subsection{Proof of Theorem 1.8}
+
+Recall from Bohm, Nill, and Szlachanyi~\cite{ref2} that a weak Hopf algebra $(A, \Delta, \varepsilon, S)$
+over a commutative ring $k$ is a $k$-algebra and $k$-coalgebra whose comultiplication is
+multiplicative ($\Delta(xy) = \Delta(x)\Delta(y)$) and satisfies the weak unit conditions
+
+\[
+(\Delta(1) \otimes 1)(1 \otimes \Delta(1)) = (\mathrm{id} \otimes \Delta)(\Delta(1))
+  = (1 \otimes \Delta(1))(\Delta(1) \otimes 1),
+\]
+
+the weak counit multiplicativity
+
+\[
+\varepsilon(xyz) = \sum \varepsilon(x y_{(1)})\,\varepsilon(y_{(2)} z)
+  = \sum \varepsilon(x y_{(2)})\,\varepsilon(y_{(1)} z),
+\]
+
+and the antipode axioms (in Sweedler notation, with $\Delta(1) = \sum 1_{(1)} \otimes 1_{(2)}$)
+
+\[
+\sum x_{(1)} S(x_{(2)}) = \varepsilon_t(x) := \sum \varepsilon(1_{(1)} x)\,1_{(2)}, \qquad
+  \sum S(x_{(1)}) x_{(2)} = \varepsilon_s(x) := \sum 1_{(1)}\,\varepsilon(x 1_{(2)}),
+\]
+
+\[
+\sum S(x_{(1)}) x_{(2)} S(x_{(3)}) = S(x).
+\]
+
+\begin{lemma}[{Target-counit conjugation identity}]\label{lem:6.1}
+In any weak Hopf algebra $A$ over a commutative
+ring $k$, for all $a, b, y \in A$:
+\end{lemma}
+
+\begin{enumerate}
+\item $\varepsilon_t(1) = 1$ and $\varepsilon_t(a\,\varepsilon_t(y)) = \varepsilon_t(a y)$;
+\item $a\,\varepsilon_t(b) = \sum \varepsilon(a_{(1)} b)\,a_{(2)}$;
+\item $\varepsilon_t(a b) = \sum a_{(1)}\,\varepsilon_t(b)\,S(a_{(2)})$.
+\end{enumerate}
+
+\begin{proof}
+(1) $\varepsilon_t(1) = \sum \varepsilon(1_{(1)}) 1_{(2)} = 1$ by the left counit axiom. For
+the second identity, applying weak counit multiplicativity gives
+$\varepsilon_t(a\,\varepsilon_t(y)) = \sum \varepsilon(1_{(1)} a 1'_{(2)})\,\varepsilon(1'_{(1)} y)\,1_{(2)}
+= \sum \varepsilon(1_{(1)} a 1'_{(1)} y)\,1_{(2)}$ (via
+$(\mathrm{id} \otimes \Delta)(\Delta(1)) = (1 \otimes \Delta(1))(\Delta(1) \otimes 1)$ and the second
+weak counit law), which collapses to $\sum \varepsilon(1_{(1)} a y)\,1_{(2)} = \varepsilon_t(a y)$.
+
+(2) Using $\Delta(a) = \Delta(a \cdot 1) = \Delta(a)\,\Delta(1) = \sum a_{(1)} 1_{(1)} \otimes a_{(2)} 1_{(2)}$
+and the first weak counit law:
+
+\[\begin{aligned}
+a\,\varepsilon_t(b) &= \sum \varepsilon(a_{(1)})\,a_{(2)}\,\varepsilon(1_{(1)} b)\,1_{(2)} \\
+  &= \sum \varepsilon(a_{(1)} 1_{(1)})\,\varepsilon(1_{(2)} b)\,a_{(2)} \\
+  &= \sum \varepsilon(a_{(1)} \cdot 1 \cdot b)\,a_{(2)} = \sum \varepsilon(a_{(1)} b)\,a_{(2)},
+\end{aligned}\]
+
+where the second equality follows by applying $\varepsilon \otimes \varepsilon(- \cdot b) \otimes \mathrm{id}$
+to $(a_{(1)} \otimes 1 \otimes a_{(2)})(1 \otimes \Delta(1))$ and rewriting via
+$(\Delta(a) \otimes 1)(1 \otimes \Delta(1)) = (\mathrm{id} \otimes \Delta)(\Delta(a))$.
+
+(3) Expand the right-hand side using (2), coassociativity, and the right antipode axiom:
+
+\[\begin{aligned}
+\sum a_{(1)}\,\varepsilon_t(b)\,S(a_{(2)})
+  &= \sum \varepsilon(a_{(1)} b)\,a_{(2)}\,S(a_{(3)})
+  = \sum \varepsilon(a_{(1)} b)\,\varepsilon_t(a_{(2)}) \\
+  &= \sum \varepsilon(a_{(1)} b)\,\varepsilon(1_{(1)} a_{(2)})\,1_{(2)}
+  = \sum \varepsilon(1_{(1)} a b)\,1_{(2)} = \varepsilon_t(a b),
+\end{aligned}\]
+
+applying the second weak counit law $\sum \varepsilon(1_{(1)} a_{(2)})\,\varepsilon(a_{(1)} b) = \varepsilon(1_{(1)} a b)$
+in the penultimate step. Notice that anti-multiplicativity of $S$ is not even needed.
+\end{proof}
+
+\begin{proof}[{Proof of Theorem 1.8}]
+Let $k$ be any field, $W$ a simple-unit weak Hopf algebra on $A$, and
+$\chi : A \to k$ a $k$-algebra homomorphism. Define the $k$-linear map
+$\varphi = \chi \circ \varepsilon_t : A \to k$. Using Lemma 6.1(3) and multiplicativity of $\chi$,
+for every $a, b \in A$ we compute
+
+\[\begin{aligned}
+\varphi(ab) = \chi(\varepsilon_t(ab))
+  &= \sum \chi(a_{(1)})\,\chi(\varepsilon_t(b))\,\chi(S(a_{(2)})) \\
+  &= \varphi(b)\,\chi\left(\sum a_{(1)} S(a_{(2)})\right)
+  = \varphi(b)\,\chi(\varepsilon_t(a)) = \varphi(a)\,\varphi(b),
+\end{aligned}\]
+
+since $\chi(\varepsilon_t(b)) \in k$ commutes with scalars in $k$. By Lemma 6.1(1),
+$\varphi(1) = \chi(1) = 1$, and $\varphi(\varepsilon_t(x)) = \varphi(1 \cdot \varepsilon_t(x)) = \varphi(x)$.
+
+Now consider the $k$-subspace $S = \ker(\varphi) \cap A_t \subseteq A_t = \mathrm{im}(\varepsilon_t)$.
+For any $a \in A$ and $z \in S$, we have $\varepsilon_t(a z) \in A_t$ and
+$\varphi(\varepsilon_t(a z)) = \varphi(a z) = \varphi(a)\,\varphi(z) = 0$, so
+$\varepsilon_t(a z) \in S$. By simplicity of the monoidal unit $A_t$, either $S = 0$ or $S = A_t$.
+Since $1 = \varepsilon_t(1) \in A_t$ and $\varphi(1) = 1 \ne 0$ in the field $k$, we have $1 \notin S$,
+hence $S = 0$. Therefore $\varphi|_{A_t} : A_t \hookrightarrow k$ is injective; for every $x \in A$,
+$\varepsilon_t(x) - \varphi(x) \cdot 1 \in S = 0$, proving
+
+\[
+\varepsilon_t(x) = \varphi(x) \cdot 1 \qquad \text{for all } x \in A.
+\]
+
+Applying $(\mathrm{id} \otimes \varepsilon_t)$ to $\Delta(1)$ and using
+$\sum 1_{(1)} \otimes \varepsilon_t(1_{(2)})
+= \sum 1_{(1)} \otimes 1_{(2)} S(1_{(3)}) = \Delta(1)$ (by $(\mathrm{id} \otimes \Delta)(\Delta(1))
+= (\Delta(1) \otimes 1)(1 \otimes \Delta(1))$ and $\varepsilon_t(1) = 1$), we obtain
+$\Delta(1) = w \otimes 1$ where $w = \sum \varphi(1_{(2)})\,1_{(1)} \in A$. Applying
+$\mathrm{id} \otimes \varepsilon$ gives $1 = \varepsilon(1)\,w$, so $\varepsilon(1) \in k^\times$
+and $w = \varepsilon(1)^{-1} \cdot 1$, whence $\Delta(1) = \varepsilon(1)^{-1}(1 \otimes 1)$.
+Comparing both sides of $(\Delta(1) \otimes 1)(1 \otimes \Delta(1)) = (\mathrm{id} \otimes \Delta)(\Delta(1))$
+gives $\varepsilon(1)^{-2}(1 \otimes 1 \otimes 1) = \varepsilon(1)^{-2}(1 \otimes 1 \otimes 1)$, and
+applying $\varepsilon \otimes \varepsilon$ to $\Delta(1)$ gives
+$\varepsilon(1) = \varepsilon(1)^{-1} \varepsilon(1)^2$, while from the first weak counit law
+$\varepsilon(1) = \varepsilon(1 \cdot 1 \cdot 1) = \varepsilon(1)^{-1} \varepsilon(1)^2$ and
+$\varepsilon_t(1) = \varepsilon(1)^{-1} \varepsilon(1) \cdot 1 = 1$; even more directly, for any
+$x, y \in A$, $\varepsilon(xy) = \varepsilon(x \cdot 1 \cdot y)
+= \varepsilon(1)^{-1} \varepsilon(x)\,\varepsilon(y)$, whereas $\Delta(1) = \Delta(1 \cdot 1) = \Delta(1)^2$
+gives $\varepsilon(1)^{-1} = \varepsilon(1)^{-2}$, hence $\varepsilon(1) = 1$ and
+$\Delta(1) = 1 \otimes 1$. Now $\varepsilon(xy) = \varepsilon(x)\,\varepsilon(y)$,
+$\varepsilon_t(x) = \varepsilon(x) \cdot 1 = \varepsilon_s(x)$, and all Hopf algebra axioms hold
+identically for $(A, \Delta, \varepsilon, S)$.
+\end{proof}
+
+\subsection{Pair-groupoid weak Hopf structures and proof of Theorem 1.9}
+
+Conversely, for \emph{any} multimatrix algebra $A = \prod_{i=0}^{r-1} M_{d_i}(k)$ over a commutative ring
+$k$, define $k$-linear maps on the matrix-unit basis $E_i^{(p,q)}$ ($0 \le i < r$, $0 \le p, q < d_i$)
+by
+
+\[
+\Delta(E_i^{(p,q)}) = E_i^{(p,q)} \otimes E_i^{(p,q)}, \qquad
+  \varepsilon(E_i^{(p,q)}) = 1, \qquad
+  S(E_i^{(p,q)}) = E_i^{(q,p)}.
+\]
+
+Because $E_i^{(p,q)}$ realizes the groupoid algebra of the disjoint union of $r$ pair groupoids on
+$\{0, \dots, d_i - 1\}$, all Bohm-Nill-Szlachanyi axioms hold identically: $\Delta$ is multiplicative
+($\delta_{q,p'} = \delta_{q,p'}^2$), $\Delta(1) = \sum_{i,p} E_i^{(p,p)} \otimes E_i^{(p,p)}$
+satisfies the two weak unit identities, $\varepsilon(E_j^{(p',q')} E_i^{(p,q)} E_l^{(u,v)})
+= \delta_{i,j}\delta_{i,l}\delta_{q',p}\delta_{q,u}
+= \varepsilon(E_j^{(p',q')} E_i^{(p,q)})\,\varepsilon(E_i^{(p,q)} E_l^{(u,v)})$ (and symmetrically
+for the second weak counit law since $E_i^{(p,q)} \otimes E_i^{(p,q)}$ is symmetric),
+$E_i^{(p,q)} S(E_i^{(p,q)}) = E_i^{(p,p)} = \varepsilon_t(E_i^{(p,q)})$,
+$S(E_i^{(p,q)}) E_i^{(p,q)} = E_i^{(q,q)} = \varepsilon_s(E_i^{(p,q)})$,
+$S(E_i^{(p,q)}) E_i^{(p,q)} S(E_i^{(p,q)}) = E_i^{(q,p)} = S(E_i^{(p,q)})$, and
+$S(S(E_i^{(p,q)})) = E_i^{(p,q)}$ (so $S^2 = \mathrm{id}_A$). Its target subalgebra
+$A_t = \bigoplus_{i,p} k E_i^{(p,p)}$ has dimension $\sum_i d_i$ (not simple as soon as $r \ge 2$).
+
+Transporting across the Wedderburn isomorphisms (and viewing every Hopf algebra structure on a
+nontrivial algebra over a field $k$ as a simple-unit weak Hopf algebra with $A_t = k \cdot 1$)
+establishes Theorem 1.9(1) and (3). For Theorem 1.9(2), both $\mathrm{TL}_k(n)$ ($b_{n,0} = 1$) and
+$\mathrm{Blob}_k(n)$ ($\binom{n}{0} = 1$) possess a $1$-dimensional block and hence a character
+$\chi : A \to k$ for every $n \ge 0$, so Theorem 1.8 reduces simple-unit weak Hopf existence to
+genuine Hopf existence, which is $n \le 2$ by Theorems 1.5 and 1.6.\qed
+
+\section{Orthogonal Verlinde Character Tables}
+
+\subsection{Hermitian Verlinde tables, weighted row orthogonality, and fusion rings}
+
+Let $T = (X, z, N, \mathbf{1}, (\cdot)^*)$ be a rank-$r$ Verlinde table
+(\texttt{Mathoverflow424869.\allowbreak{}VerlindeTable}): $X \in M_r(\mathbb{C})$, $z_v \in \mathbb{R}_{>0}$,
+$N_{a,b}^c \in \mathbb{N}$, $X_{\mathbf{1}, v} = 1$, $X_{u^*, v} = \overline{X_{u,v}}$, column
+orthogonality $\sum_u X_{u,v} \overline{X_{u,w}} = z_v \delta_{v,w}$, and the Verlinde formula~\cite{ref14}
+
+\[
+N_{a,b}^c = \sum_{v=0}^{r-1} \frac{X_{a,v} X_{b,v} \overline{X_{c,v}}}{z_v}.
+\]
+
+Setting $U_{u,v} = X_{u,v} / \sqrt{z_v}$, column orthogonality states $U^* U = I_r$, hence
+$U U^* = I_r$ in $M_r(\mathbb{C})$, which is the exact codegree-weighted row orthogonality~\cite{ref10}
+
+\[
+\sum_{v=0}^{r-1} \frac{X_{a,v} \overline{X_{b,v}}}{z_v} = \delta_{a,b}.
+\]
+
+Equivalently, $\sum_{c=0}^{r-1} N_{a,b}^c X_{c,v} = X_{a,v} X_{b,v}$ for all $a, b, v$: each column
+$u \mapsto X_{u,v}$ is an algebra character of the fusion ring $(N, \mathbf{1}, (\cdot)^*)$, whose
+commutativity, associativity, unit laws, dual involution ($X_{(u^*)^*, v} = X_{u,v}$ and row
+orthogonality force $(u^*)^* = u$), and rigidity ($N_{a^*, b}^{\mathbf{1}} = \sum_v \overline{X_{a,v}} X_{b,v} / z_v = \delta_{a,b}$)
+all follow immediately. Moreover, if some column $v_0$ satisfies $X_{u, v_0} = d_u \in \mathbb{N}$
+for all $u$, then $\sum_c N_{a,b}^c d_c = d_a d_b$, $d_{\mathbf{1}} = 1$, and $d_{u^*} = d_u$, so
+$N$ is dimension-preserving for $d$ (and $z_{v_0} = \sum_u d_u^2$).
+
+\subsection{The $8 \times 8$ integer Verlinde table of Okada's fifth algebra (Theorem 1.10)}
+
+For $\mathcal{H}_{k,5} = k^{C_5} \bowtie k[S_4] \cong \mathcal{F}_{k,5}$, the category
+$\mathrm{Rep}(\mathcal{H}_{\mathbb{C},5})$ of finite-dimensional left modules is equivalent to
+$S_4$-equivariant finite-dimensional vector bundles over $\mathbb{Z}/5\mathbb{Z}$. Its $8$ simple
+objects are the $5$ irreducibles $\mathbf{1}, \varepsilon, \rho_2, V_3, V_3 \otimes \varepsilon$ of
+$S_4$ supported at the fixed point $0 \in \mathbb{Z}/5\mathbb{Z}$ (dimensions $1, 1, 2, 3, 3$) and
+the $3$ induced bundles from the irreducibles $\mathbf{1}, \varepsilon, \sigma_2$ of
+$\mathrm{Stab}_{S_4}(1) = S_3$ supported on the $4$-element orbit $\{1, 2, 3, 4\}$ (dimensions
+$4, 4, 8$). Since $S_4$-equivariant bundles multiply fiberwise under the point-stabilizer tensor
+product (note that the comultiplication of $k^{C_5} \bowtie k[S_4]$ induces the convolution-shifted,
+rather than pointwise, product; passing to the dual Kac-Takeuchi Hopf algebra
+$k[C_5] \bowtie k^{S_4}$ shows that $G_0(\mathrm{Rep}(\mathcal{H}_{\mathbb{C},5}))$ is commutative
+with all $8$ irreducible characters integer-valued, indexed by the $5$ conjugacy classes of $S_4$
+supported at $0$ and the $3$ conjugacy classes of $S_3$ on the $4$-orbit). Computing all $8$ columns
+explicitly gives Table 2, with formal codegrees~\cite{ref10}
+$z = (120, 30, 12, 8, 6, 6, 6, 4)$ satisfying $\sum_{v=0}^7 \frac{120}{z_v}
+= 1 + 4 + 10 + 15 + 20 + 20 + 20 + 30 = 120$.
+
+\begin{table}[htbp]
+\centering
+\caption{The exact $8 \times 8$ integer Verlinde character table $X(\mathcal{F}_5)$ and formal codegrees $z_v$ of the $120$-dimensional Kac-Takeuchi Hopf algebra on Okada's fifth algebra $\mathcal{F}_{k,5}$.}\label{tab:okada-verlinde}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Simple $u$ & $v=0$ & $v=1$ & $v=2$ & $v=3$ & $v=4$ & $v=5$ & $v=6$ & $v=7$ \\
+\midrule
+$u=0$ ($d=1$) & $1$ & $1$ & $1$ & $1$ & $1$ & $1$ & $1$ & $1$ \\
+$u=1$ ($d=1$) & $1$ & $1$ & $-1$ & $1$ & $-1$ & $1$ & $1$ & $-1$ \\
+$u=2$ ($d=2$) & $2$ & $2$ & $0$ & $2$ & $0$ & $-1$ & $-1$ & $0$ \\
+$u=3$ ($d=3$) & $3$ & $3$ & $1$ & $-1$ & $1$ & $0$ & $0$ & $-1$ \\
+$u=4$ ($d=3$) & $3$ & $3$ & $-1$ & $-1$ & $-1$ & $0$ & $0$ & $1$ \\
+$u=5$ ($d=4$) & $4$ & $-1$ & $2$ & $0$ & $-1$ & $-1$ & $1$ & $0$ \\
+$u=6$ ($d=4$) & $4$ & $-1$ & $-2$ & $0$ & $1$ & $-1$ & $1$ & $0$ \\
+$u=7$ ($d=8$) & $8$ & $-2$ & $0$ & $0$ & $0$ & $1$ & $-1$ & $0$ \\
+\midrule
+Codegree $z_v$ & $120$ & $30$ & $12$ & $8$ & $6$ & $6$ & $6$ & $4$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For every triple $(a, b, c) \in \{0, \dots, 7\}^3$, the weighted integer sum
+$\sum_{v=0}^7 \frac{120}{z_v} X_{a,v} X_{b,v} X_{c,v}$ is a nonnegative integer multiple of $120$
+(for instance, $X_5 \cdot X_5 = X_0 + X_3 + X_5 + X_7$ of dimension $1 + 3 + 4 + 8 = 16$, and
+$X_7 \cdot X_7 = X_0 + X_1 + X_2 + 2 X_3 + 2 X_4 + 2 X_5 + 2 X_6 + 4 X_7$ of dimension
+$1 + 1 + 2 + 6 + 6 + 8 + 8 + 32 = 64$, matching $8^2 = 64$), verifying Theorem 1.10 directly.\qed
+
+\subsection{Chebyshev-Verlinde tables, sporadic $\mathrm{Blob}_k(4)$ tables, and unweighted $r = 2^a$ theorem}
+
+\begin{proof}[{Proof of Theorem 1.11}]
+(1) For $m \ge 0$ and $\theta_v = \frac{(v+1)\pi}{m+2}$ ($0 \le v \le m$),
+we have $0 < \theta_v < \pi$, so $\sin \theta_v > 0$ and $z_v = \frac{m+2}{2\sin^2 \theta_v} > 0$.
+Using the product-to-sum formula
+$2 \sin((u+1)\theta_v)\sin((u+1)\theta_w)
+= \cos((u+1)(\theta_v - \theta_w)) - \cos((u+1)(\theta_v + \theta_w))$ and the Dirichlet-kernel
+telescoping sum (for any integer $t \ne 0$ with $|t| < 2(m + 2)$, setting
+$\alpha = \frac{t\pi}{2(m+2)}$ with $\sin\alpha \ne 0$):
+
+\[
+\sum_{u=0}^m \cos\left((u+1)\frac{t\pi}{m+2}\right)
+  = \frac{\sin((2m+3)\alpha) - \sin\alpha}{2\sin\alpha}
+  = \begin{cases} -1 & \text{if } t \text{ is even}, \\ 0 & \text{if } t \text{ is odd}, \end{cases}
+\]
+
+when $v \ne w$, the integers $t_- = v - w$ and $t_+ = v + w + 2$ are nonzero of the same parity with
+$|t_\pm| < 2(m + 2)$, so their cosine sums cancel identically; when $v = w$, the first sum is $m + 1$
+and $t_+ = 2(v + 1)$ is even with $0 < t_+ < 2(m + 2)$, so the difference is $(m + 1) - (-1) = m + 2$,
+yielding $\sum_{u=0}^m X_{u,v} X_{u,w} = \frac{m+2}{2\sin^2\theta_v}\,\delta_{v,w} = z_v \delta_{v,w}$.
+For the truncated Clebsch-Gordan multiplicities $N_{a,b}^c$, telescoping
+$\sum_{c} N_{a,b}^c \sin((c+1)\theta_v) = \sum_{s=0}^{\min(a, b, m - \max(a,b))} \sin((|a - b| + 2s + 1)\theta_v)$
+via $2\sin\theta_v \sin(\beta) = \cos(\beta - \theta_v) - \cos(\beta + \theta_v)$ (together with
+reflection $\sin((2m + 4 - q)\theta_v) = -\sin(q\theta_v)$ when $a + b > m$) gives
+$\sum_c N_{a,b}^c X_{c,v} = X_{a,v} X_{b,v}$, whence the Verlinde formula follows by column
+orthogonality.
+
+(2) Since any Verlinde table with column $v_0$ equal to $d$ yields a dimension-preserving fusion ring
+for $d$ (Section 7.1), Theorems 1.4 and 1.6 give the necessity $n \le 2$ for $\mathrm{TL}_k(n)$ and
+$n \in \{0, 1, 2, 4\}$ for $\mathrm{Blob}_k(n)$. Conversely, the trivial table $[1]$, the $2 \times 2$
+Hadamard table $\bigl(\begin{smallmatrix} 1 & 1 \\ 1 & -1 \end{smallmatrix}\bigr)$ ($z = (2, 2)$),
+and the $3 \times 3$ character table of $S_3$ ($z = (6, 2, 3)$) handle all $n \le 2$, while at
+$n = 4$ the two explicit $5 \times 5$ matrices of Table 3 satisfy exact Hermitian column
+orthogonality and character multiplicativity $\sum_c N_{a,b}^c X_{c,v} = X_{a,v} X_{b,v}$ for
+$\mathcal{B}_4^{(0)}$ (with $\sqrt{2}^2 = 2$) and $\mathcal{B}_4^{(2)}$ (with
+$\alpha = \frac{1 + i\sqrt{7}}{2}$, $\beta = \overline{\alpha} = \frac{1 - i\sqrt{7}}{2}$,
+$\alpha + \beta = 1$, $\alpha \beta = 2$, $\alpha^2 = \alpha - 2$; notably, all five formal
+codegrees $(70, 2, 5, 7, 7)$ are positive integers obeying $\frac{70}{70} + \frac{70}{2} + \frac{70}{5}
++ \frac{70}{7} + \frac{70}{7} = 1 + 35 + 14 + 10 + 10 = 70$, consistent with Ostrik's codegree
+integrality~\cite{ref10} despite non-realizability by any Hopf algebra).
+
+\begin{table}[htbp]
+\centering
+\caption{The real self-dual $\mathbb{Q}(\sqrt{2})$ Verlinde table $X^{(0)}$ (realizing $\mathcal{B}_4^{(0)}$; swapping rows $1$ and $3$ realizes $\mathcal{B}_4^{(1)}$) and the integer-codegree $\mathbb{Q}(\sqrt{-7})$ Hermitian Verlinde table $X^{(2)}$ (realizing $\mathcal{B}_4^{(2)}$, $1^* = 3$) for the sporadic non-Hopf algebra $\mathrm{Blob}_k(4)$.}\label{tab:blob4-verlinde}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Row $u$ & $X^{(0)}$ ($v=0,1,2,3,4$) & $X^{(2)}$ ($v=0,1,2,3,4$; $\alpha = \frac{1+i\sqrt{7}}{2}$) \\
+\midrule
+$u=0$ ($d=1$) & $1,\; 1,\; 1,\; 1,\; 1$ & $1,\; 1,\; 1,\; 1,\; 1$ \\
+$u=1$ ($d=4$) & $4,\; 0,\; -1,\; 1+\sqrt{2},\; 1-\sqrt{2}$ & $4,\; 0,\; -1,\; \alpha,\; \overline{\alpha}$ \\
+$u=2$ ($d=6$) & $6,\; 0,\; 1,\; -1,\; -1$ & $6,\; 0,\; 1,\; -1,\; -1$ \\
+$u=3$ ($d=4$) & $4,\; 0,\; -1,\; -\sqrt{2},\; \sqrt{2}$ & $4,\; 0,\; -1,\; \overline{\alpha},\; \alpha$ \\
+$u=4$ ($d=1$) & $1,\; -1,\; 1,\; 1,\; 1$ & $1,\; -1,\; 1,\; 1,\; 1$ \\
+\midrule
+Codegree $z_v$ & $70,\; 2,\; 5,\; 8+2\sqrt{2},\; 8-2\sqrt{2}$ & $70,\; 2,\; 5,\; 7,\; 7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+(3) If $r = 2^a$, the Walsh-Hadamard matrix $X_{u,v} = (-1)^{\langle u, v \rangle}$ (identifying
+$\{0, \dots, 2^a - 1\}$ with $\{0, 1\}^a$ via binary digits) is real symmetric with $z_v = 2^a$,
+$X X^* = 2^a I_{2^a}$, and $N_{a,b}^c = \delta_{c,\, a \oplus b}$. Conversely, let $T$ be any
+self-dual rank-$r$ ($r \ge 1$) Verlinde table satisfying $X X^* = r I_r$. Since $u^* = u$, every
+entry $X_{u,v} = \overline{X_{u,v}}$ is real. From $X X^{\mathsf{T}} = r I_r$ we get
+$(\frac{1}{\sqrt{r}} X)^{\mathsf{T}} (\frac{1}{\sqrt{r}} X) = I_r$, i.e. $X^{\mathsf{T}} X = r I_r$;
+comparing with $X^{\mathsf{T}} X = \mathrm{diag}(z)$ forces $z_v = r$ for every $v$. We next locate a
+strictly positive column without invoking the Perron-Frobenius theorem: consider the symmetric matrix
+$M_{b,c} = \sum_{u,w,s} N_{u,b}^s N_{w,s}^c$. Every entry satisfies $M_{b,c} \ge N_{b,b}^{\mathbf{1}}
+N_{c,\mathbf{1}}^c = 1 > 0$ (as $b^* = b$), and the columns of $X$ form an orthogonal eigenbasis of
+$M$ with eigenvalues $\lambda_v = (\sum_{u=0}^{r-1} X_{u,v})^2 \ge 0$, where not all $\lambda_v$
+vanish (since $\sum_v \lambda_v = \mathrm{Tr}(M) \ge r > 0$). Choosing $v_0$ maximizing $\lambda_v$
+(so $\lambda_{v_0} > 0$), for the unit vector $\xi_u = |X_{u, v_0}| / \sqrt{r}$ we have
+$\xi^{\mathsf{T}} M \xi \ge \frac{1}{r} X_{\cdot, v_0}^{\mathsf{T}} M X_{\cdot, v_0} = \lambda_{v_0}$
+with strict inequality whenever two entries $X_{u, v_0}, X_{w, v_0}$ have opposite signs (because
+$M_{u,w} \ge 1 > 0$), while expanding $\xi$ in the orthogonal eigenbasis shows
+$\xi^{\mathsf{T}} M \xi \le \max_v \lambda_v = \lambda_{v_0}$. Hence all nonzero $X_{u, v_0}$ have
+the same sign; as $X_{\mathbf{1}, v_0} = 1 > 0$, we have $X_{u, v_0} \ge 0$ for every $u$. Then for
+every $u$,
+
+\[
+X_{u, v_0}^2 = \sum_{c=0}^{r-1} N_{u,u}^c X_{c, v_0} \ge N_{u,u}^{\mathbf{1}} X_{\mathbf{1}, v_0} = 1,
+\]
+
+so summing over $u$ gives $r = z_{v_0} = \sum_{u=0}^{r-1} X_{u, v_0}^2 \ge r$, forcing
+$X_{u, v_0} = 1$ for every $u$. Therefore $\sum_c N_{a,b}^c = X_{a, v_0} X_{b, v_0} = 1$ for every
+pair $(a, b)$: there is a unique binary operation $a \star b$ with $N_{a,b}^c = \delta_{c, a \star b}$,
+making $(\{0, \dots, r-1\}, \star, \mathbf{1})$ a finite abelian group in which $a \star a = \mathbf{1}$
+for every $a$ (since $N_{a,a}^{\mathbf{1}} = 1$). Equipping $\{0, \dots, r-1\}$ with its canonical
+$\mathbb{F}_2$-vector space structure yields $r = 2^{\dim_{\mathbb{F}_2}(\{0, \dots, r-1\})}$.
+\end{proof}
+
+\section{Formalization Notes and Verification}
+
+The entire development is formalized in Lean 4 against Mathlib within the \texttt{Mathoverflow424869} namespace, using only
+the standard axioms \texttt{propext}, \texttt{Classical.\allowbreak{}choice}, and \texttt{Quot.\allowbreak{}sound} (verified via \texttt{\allowbreak\#print axioms} on all eleven exported theorems in \texttt{Mathoverflow424869}).
+Key correspondence between the mathematical theorems and formalized Lean declarations:
+
+\begingroup\raggedright
+\begin{itemize}
+\item Definitions and structures (22 declarations, in ascending line order): \texttt{Mathoverflow424869.\allowbreak{}AdmitsHopfAlgebra} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6436}), \texttt{Mathoverflow424869.\allowbreak{}MultiMatrix} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6441}), \texttt{Mathoverflow424869.\allowbreak{}FusionRing} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6446}), \texttt{Mathoverflow424869.\allowbreak{}FusionRing.\allowbreak{}IsDimPreserving} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6460}), \texttt{Mathoverflow424869.\allowbreak{}okadaFifthDim} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6465}), \texttt{Mathoverflow424869.\allowbreak{}blobDim} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6468}), \texttt{Mathoverflow424869.\allowbreak{}ballotDim} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6472}), \texttt{Mathoverflow424869.\allowbreak{}blob4FusionMul} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6477}), \texttt{Mathoverflow424869.\allowbreak{}MixedIntertwinerAlgebra} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6500}), \texttt{Mathoverflow424869.\allowbreak{}OkadaFifthAlgebra} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6522}), \texttt{Mathoverflow424869.\allowbreak{}TemperleyLiebAlgebra} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6530}), \texttt{Mathoverflow424869.\allowbreak{}SymmetricPowerKernel} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6547}), \texttt{Mathoverflow424869.\allowbreak{}SymmetricPower} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6554}), \texttt{Mathoverflow424869.\allowbreak{}symmetricPowerEnd} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6559}), \texttt{Mathoverflow424869.\allowbreak{}BlobAlgebra} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6578}), \texttt{Mathoverflow424869.\allowbreak{}WeakHopfAlgebra} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6600}), \texttt{Mathoverflow424869.\allowbreak{}WeakHopfAlgebra.\allowbreak{}targetCounit} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6631}), \texttt{Mathoverflow424869.\allowbreak{}WeakHopfAlgebra.\allowbreak{}HasSimpleUnit} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6638}), \texttt{Mathoverflow424869.\allowbreak{}AdmitsSimpleUnitWeakHopfAlgebra} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6649}), \texttt{Mathoverflow424869.\allowbreak{}VerlindeTable} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6657}), \texttt{Mathoverflow424869.\allowbreak{}okadaFifthVerlindeMatrix} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6673}), and \texttt{Mathoverflow424869.\allowbreak{}okadaFifthCodegree} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6685}).
+\item \raggedright Main theorems (11 declarations, in ascending line order): Theorem 1.1: \texttt{Mathoverflow424869.\allowbreak{}okadaFifth\_\allowbreak{}hopf\_\allowbreak{}and\_\allowbreak{}wedderburn} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6693}), Theorem 1.2: \texttt{Mathoverflow424869.\allowbreak{}okadaFifth\_\allowbreak{}not\_\allowbreak{}groupAlgebra} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6738}), Theorem 1.3: \texttt{Mathoverflow424869.\allowbreak{}mixedIntertwiner\_\allowbreak{}hopf\_\allowbreak{}and\_\allowbreak{}group\_\allowbreak{}dichotomy} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6752}), Theorem 1.4: \texttt{Mathoverflow424869.\allowbreak{}blobAlgebra\_\allowbreak{}wedderburn\_\allowbreak{}and\_\allowbreak{}fusion\_\allowbreak{}iff} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6803}), Theorem 1.5: \texttt{Mathoverflow424869.\allowbreak{}blobAlgebra\_\allowbreak{}admitsHopf\_\allowbreak{}iff} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6844}), Theorem 1.6: \texttt{Mathoverflow424869.\allowbreak{}temperleyLieb\_\allowbreak{}wedderburn\_\allowbreak{}fusion\_\allowbreak{}and\_\allowbreak{}hopf\_\allowbreak{}iff} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6858}), Theorem 1.7: \texttt{Mathoverflow424869.\allowbreak{}multimatrix\_\allowbreak{}character\_\allowbreak{}count\_\allowbreak{}dvd\_\allowbreak{}finrank} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6879}), Theorem 1.8: \texttt{Mathoverflow424869.\allowbreak{}simpleUnit\_\allowbreak{}weakHopf\_\allowbreak{}rigidity} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6889}), Theorem 1.9: \texttt{Mathoverflow424869.\allowbreak{}intertwiner\_\allowbreak{}weakHopf\_\allowbreak{}classification} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6922}), Theorem 1.10: \texttt{Mathoverflow424869.\allowbreak{}okadaFifth\_\allowbreak{}integer\_\allowbreak{}verlinde\_\allowbreak{}table} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L6996}), and Theorem 1.11: \texttt{Mathoverflow424869.\allowbreak{}verlinde\_\allowbreak{}chebyshev\_\allowbreak{}classical\_\allowbreak{}and\_\allowbreak{}unweighted\_\allowbreak{}iff} (\texttt{Mathoverflow424869.\allowbreak{}lean\allowbreak\#L7030}).
+\end{itemize}
+\endgroup
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{ref1}
+G. Benkart, M. Chakrabarti, T. Halverson, R. Leduc, C. Y. Lee, and J. Stroomer, \emph{Tensor product representations of general linear groups and their connections with Brauer algebras}, J. Algebra \textbf{166} (1994), no. 3, 529--567. \url{https://doi.org/10.1006/jabr.1994.1166}.
+
+\bibitem{ref2}
+G. Bohm, F. Nill, and K. Szlachanyi, \emph{Weak Hopf algebras. I. Integral theory and $C^{*}$-structure}, J. Algebra \textbf{221} (1999), no. 2, 385--438. \url{https://doi.org/10.1006/jabr.1999.7984}.
+
+\bibitem{ref3}
+P. Etingof, D. Nikshych, and V. Ostrik, \emph{On fusion categories}, Ann. of Math. (2) \textbf{162} (2005), no. 2, 581--642. \url{https://doi.org/10.4007/annals.2005.162.581}.
+
+\bibitem{ref4}
+F. Hivert and J. Scott, \emph{Diagram model for the Okada algebra and monoid}, preprint (2024), arXiv:2404.16733. \url{https://arxiv.org/abs/2404.16733}.
+
+\bibitem{ref5}
+G. I. Kac, \emph{Extensions of groups to ring groups}, Math. USSR-Sb. \textbf{5} (1968), no. 3, 451--474. \url{https://doi.org/10.1070/SM1968v005n03ABEH003627}.
+
+\bibitem{ref6}
+R. G. Larson and D. E. Radford, \emph{Finite dimensional cosemisimple Hopf algebras in characteristic 0 are semisimple}, J. Algebra \textbf{117} (1988), no. 2, 267--289. \url{https://doi.org/10.1016/0021-8693(88)90107-X}.
+
+\bibitem{ref7}
+P. Martin and H. Saleur, \emph{The blob algebra and the periodic Temperley-Lieb algebra}, Lett. Math. Phys. \textbf{30} (1994), no. 3, 189--206. \url{https://doi.org/10.1007/BF00805852}.
+
+\bibitem{ref8}
+D. Nikshych and L. Vainerman, \emph{Finite quantum groupoids and their applications}, in \emph{New Directions in Hopf Algebras}, Math. Sci. Res. Inst. Publ., vol. 43, Cambridge Univ. Press, Cambridge, 2002, pp. 211--262, arXiv:math/0006057. \url{https://arxiv.org/abs/math/0006057}.
+
+\bibitem{ref9}
+S. Okada, \emph{Algebras associated to the Young-Fibonacci lattice}, Trans. Amer. Math. Soc. \textbf{346} (1994), no. 2, 549--568. \url{https://doi.org/10.1090/S0002-9947-1994-1273538-7}.
+
+\bibitem{ref10}
+V. Ostrik, \emph{On formal codegrees of fusion categories}, Math. Res. Lett. \textbf{16} (2009), no. 5, 895--901. \url{https://doi.org/10.4310/MRL.2009.v16.n5.a11}.
+
+\bibitem{ref11}
+Jeanne Scott, \emph{What about Hopf algebra and fusion structures for intertwiner algebras?}, MathOverflow question 424869, asked June 16, 2022, edited June 17, 2022. \url{https://mathoverflow.net/questions/424869}.
+
+\bibitem{ref12}
+M. Takeuchi, \emph{Matched pairs of groups and bismash products of Hopf algebras}, Comm. Algebra \textbf{9} (1981), no. 8, 841--882. \url{https://doi.org/10.1080/00927878108822621}.
+
+\bibitem{ref13}
+H. N. V. Temperley and E. H. Lieb, \emph{Relations between the 'percolation' and 'colouring' problem and other graph-theoretical problems associated with regular planar lattices: some exact results for the 'percolation' problem}, Proc. Roy. Soc. London Ser. A \textbf{322} (1971), no. 1549, 251--280. \url{https://doi.org/10.1098/rspa.1971.0067}.
+
+\bibitem{ref14}
+E. Verlinde, \emph{Fusion rules and modular transformations in 2D conformal field theory}, Nuclear Phys. B \textbf{300} (1988), 360--376. \url{https://doi.org/10.1016/0550-3213(88)90603-7}.
+
+\end{thebibliography}
+
+\end{document}

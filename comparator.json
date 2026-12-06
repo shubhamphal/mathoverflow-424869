@@ -1,0 +1,23 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow424869.okadaFifth_hopf_and_wedderburn",
+    "Mathoverflow424869.okadaFifth_not_groupAlgebra",
+    "Mathoverflow424869.mixedIntertwiner_hopf_and_group_dichotomy",
+    "Mathoverflow424869.blobAlgebra_wedderburn_and_fusion_iff",
+    "Mathoverflow424869.blobAlgebra_admitsHopf_iff",
+    "Mathoverflow424869.temperleyLieb_wedderburn_fusion_and_hopf_iff",
+    "Mathoverflow424869.multimatrix_character_count_dvd_finrank",
+    "Mathoverflow424869.simpleUnit_weakHopf_rigidity",
+    "Mathoverflow424869.intertwiner_weakHopf_classification",
+    "Mathoverflow424869.okadaFifth_integer_verlinde_table",
+    "Mathoverflow424869.verlinde_chebyshev_classical_and_unweighted_iff"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
